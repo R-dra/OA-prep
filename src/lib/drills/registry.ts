@@ -1,0 +1,110 @@
+import type { DrillConfig } from "./types";
+import { mentalMathsGenerator } from "./generators/mentalMaths";
+import { numberSequencesGenerator } from "./generators/numberSequences";
+import { probabilityGenerator } from "./generators/probability";
+
+export const DRILLS: DrillConfig[] = [
+  {
+    slug: "mental-maths",
+    title: "Mental Maths",
+    summary: "Quick-fire arithmetic: the four operations, percentages and decimals.",
+    category: "speed-numeracy",
+    skills: ["addition", "subtraction", "multiplication", "division", "percentages", "decimals"],
+    timing: { mode: "total", seconds: 60 },
+    questionCount: "until-time-up",
+    answerType: "typed-number",
+    scoring: "plus-one",
+    generator: mentalMathsGenerator,
+    ranked: true,
+    defaultDifficulty: "medium",
+    baseline: { mean: 14, sd: 5 },
+    formats: [
+      {
+        id: "80-in-8",
+        label: "80 in 8",
+        description: "80 multiple-choice questions in 8 minutes.",
+        timing: { mode: "total", seconds: 480 },
+        questionCount: 80,
+        difficulty: "medium",
+        answerType: "mcq",
+        baseline: { mean: 52, sd: 12 },
+      },
+      {
+        id: "50-in-5",
+        label: "50 in 5",
+        description: "50 multiple-choice questions in 5 minutes.",
+        timing: { mode: "total", seconds: 300 },
+        questionCount: 50,
+        difficulty: "medium",
+        answerType: "mcq",
+        baseline: { mean: 33, sd: 8 },
+      },
+      {
+        id: "60-in-6",
+        label: "60 in 6",
+        description: "60 multiple-choice questions in 6 minutes, harder sums.",
+        timing: { mode: "total", seconds: 360 },
+        questionCount: 60,
+        difficulty: "hard",
+        answerType: "mcq",
+        baseline: { mean: 32, sd: 9 },
+      },
+      { id: "free-30", label: "Free 30 s", description: "Type answers, as many as you can.", timing: { mode: "total", seconds: 30 }, baseline: { mean: 7, sd: 3 } },
+      { id: "free-60", label: "Free 60 s", description: "Type answers, as many as you can.", timing: { mode: "total", seconds: 60 }, baseline: { mean: 14, sd: 5 } },
+      { id: "free-120", label: "Free 120 s", description: "Type answers, as many as you can.", timing: { mode: "total", seconds: 120 }, baseline: { mean: 28, sd: 9 } },
+      { id: "free-300", label: "Free 300 s", description: "Type answers, as many as you can.", timing: { mode: "total", seconds: 300 }, baseline: { mean: 68, sd: 20 } },
+    ],
+  },
+  {
+    slug: "number-sequences",
+    title: "Number Sequences",
+    summary: "Find the missing term: arithmetic, geometric and mixed rules.",
+    category: "speed-numeracy",
+    skills: ["sequences-arithmetic", "sequences-geometric", "sequences-composite", "pattern-recognition"],
+    timing: { mode: "total", seconds: 300 },
+    questionCount: 15,
+    answerType: "mcq",
+    scoring: "plus-one",
+    generator: numberSequencesGenerator,
+    ranked: true,
+    defaultDifficulty: "medium",
+    baseline: { mean: 10, sd: 3 },
+    formats: [
+      { id: "standard", label: "Standard", description: "15 questions in 5 minutes.", difficulty: "medium", baseline: { mean: 10, sd: 3 } },
+      { id: "hard", label: "Hard", description: "15 harder questions in 6 minutes.", difficulty: "hard", timing: { mode: "total", seconds: 360 }, baseline: { mean: 8, sd: 3 } },
+      {
+        id: "full-test",
+        label: "Full test",
+        description: "30 questions in 12 minutes. Wrong answers cost 0.25, so skip if unsure.",
+        difficulty: "hard",
+        timing: { mode: "total", seconds: 720 },
+        questionCount: 30,
+        scoring: "negative-marking",
+        baseline: { mean: 14, sd: 5 },
+      },
+    ],
+  },
+  {
+    slug: "probability",
+    title: "Probability",
+    summary: "Dice, coins, cards and conditional probability under time pressure.",
+    category: "markets-estimation",
+    skills: ["basic-probability", "combinatorics", "conditional-probability", "expected-value"],
+    timing: { mode: "total", seconds: 300 },
+    questionCount: "until-time-up",
+    answerType: "mcq",
+    scoring: "plus-minus",
+    generator: probabilityGenerator,
+    ranked: true,
+    defaultDifficulty: "medium",
+    baseline: { mean: 8, sd: 4 },
+    formats: [
+      { id: "standard", label: "Standard", description: "5 minutes, +1 right, −1 wrong.", difficulty: "medium", baseline: { mean: 8, sd: 4 } },
+      { id: "hard", label: "Hard", description: "5 minutes of harder questions, +1 / −1.", difficulty: "hard", baseline: { mean: 5, sd: 3 } },
+    ],
+  },
+];
+
+export function getDrill(slug: string): DrillConfig | undefined {
+  return DRILLS.find((d) => d.slug === slug);
+}

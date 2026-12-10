@@ -1,36 +1,84 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# OA Practice (placeholder name)
 
-## Getting Started
+Timed practice for the online assessments (OAs) that banks, trading firms and consultancies send to internship and graduate applicants.
 
-First, run the development server:
+Everything runs in the browser. Progress lives in `localStorage` behind a storage interface, so no backend is needed.
+
+## Setup
+
+Requires Node 22+.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm test           # Vitest unit tests (generators, scoring, runner)
+npm run lint
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Project layout
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+src/
+  app/                         Next.js App Router pages
+    drills/[slug]/play         Setup screen + drill runner
+    drills/[slug]/results      Score, points, share grid, per-question review
+  components/
+    drill/DrillRunner.tsx      The one generic runner used by every drill
+    drill/PlayClient.tsx       Format / mode / difficulty picker, saves runs
+    drill/ResultsClient.tsx    Results page (rebuilds questions from the seed)
+  lib/
+    rng.ts                     Seeded RNG (xmur3 + mulberry32)
+    drills/types.ts            DrillConfig, Question, formats
+    drills/registry.ts         All drills and their formats
+    drills/generators/         One file per drill
+    drills/runnerState.ts      Pure state machine behind the runner
+    drills/scoring.ts          +1, +1/−1, negative marking
+    drills/points.ts           Percentile → points (0–1000), seeded baseline
+    storage/                   ProgressStore interface + localStorage impl
+  lib/__tests__/               Vitest tests
+content/                       Hand-written JSON (verbal / situational, later phases)
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## How questions work
 
-## Learn More
+Numeric questions are computed, not written. A run has one seed; question `i` comes from an RNG seeded with `${seed}#${i}`, so:
 
-To learn more about Next.js, take a look at the following resources:
+- the same seed always gives the same questions (Daily Challenge, "Replay this set");
+- runs store only the seed and your answers, and the results page rebuilds the questions.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Each generator computes the answer with the same code that builds the question. Wrong options come from typical mistakes (carry errors, sign errors, wrong operation, with/without replacement, forgetting to condition…) and are de-duplicated on their displayed text.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Adding a new drill
 
-## Deploy on Vercel
+1. **Write a generator** in `src/lib/drills/generators/<name>.ts`:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   ```ts
+   export const myGenerator: Generator = (rng, difficulty) => {
+     // 1. Draw parameters from `rng` only (never Math.random), within limits for `difficulty`.
+     // 2. Compute the answer from those parameters.
+     // 3. Build distractors from realistic mistakes; call buildOptions(rng, answer, mistakes, 5, fallback).
+     return { prompt, display, skills, answerText, answerValue, options, correctIndex, solution, meta };
+   };
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   Put every parameter the answer depends on into `meta`, and export the difficulty limits as a constant.
+
+2. **Test it** in `src/lib/__tests__/<name>.test.ts`. For each difficulty, sample a few hundred questions (`sample()` in `helpers.ts`) and check:
+   - the stated answer equals an *independent* computation from `meta` (a closed form, brute-force enumeration, or different arithmetic, not the generator's own code);
+   - exactly one option is correct and none repeat (`checkMcqShape`);
+   - parameters stay inside the exported limits.
+
+3. **Register it** in `src/lib/drills/registry.ts` with a `DrillConfig`: slug, title, category, skill tags, timing, question count, answer type, scoring rule, `ranked`, default difficulty, a `baseline` score distribution, and optional `formats` (named presets such as "80 in 8" that override timing, count, difficulty, answer type or scoring).
+
+4. Run `npm test && npm run lint && npm run build`. The drill gets play and results pages automatically.
+
+New answer types (range, rank, bid/ask, true/false/cannot say) need a matching branch in `grade()` (`src/lib/drills/run.ts`) and an input component in `DrillRunner`.
+
+## Storage
+
+All persistence goes through `ProgressStore` (`src/lib/storage/types.ts`). The local implementation wraps any key/value backend, so tests use an in-memory map. A Supabase implementation can be added later without touching the UI.
+
+## Renaming the site
+
+The name is a placeholder. Change `SITE_NAME` in `src/lib/site.ts`.
