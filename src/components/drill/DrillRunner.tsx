@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { questionAt, describeResponse } from "@/lib/drills/run";
+import { questionAt, describeResponse, PAIR_SEP } from "@/lib/drills/run";
+import { parseTyped } from "@/lib/format";
+import { PARTIAL_SCORING } from "@/lib/drills/scoring";
 import { initRunner, remainingMs, runnerReducer, totalMs, type RunnerState } from "@/lib/drills/runnerState";
 import type { ResolvedDrill, Question } from "@/lib/drills/types";
 import type { RunMode } from "@/lib/storage/types";
@@ -25,7 +27,8 @@ type Props = {
 export function DrillRunner({ drill, seed, mode, instantFeedback, startedAt, onFinish }: Props) {
   const [state, dispatch] = useReducer(runnerReducer, { drill, seed, mode, instantFeedback, startedAt }, initRunner);
   const question = useMemo(() => questionAt(drill, seed, state.index), [drill, seed, state.index]);
-  const isMcq = drill.answerType === "mcq";
+  const isMcq = drill.answerType === "mcq" || drill.answerType === "true-false-cannot-say";
+  const isPair = drill.answerType === "range" || drill.answerType === "bid-ask";
   const running = state.status === "running";
 
   // Clock.
@@ -58,8 +61,10 @@ export function DrillRunner({ drill, seed, mode, instantFeedback, startedAt, onF
       if (isMcq) {
         const k = e.key.toUpperCase();
         const byNumber = "12345".indexOf(k);
+        // True / False / Cannot say also answer to T, F and C.
+        const tfc = drill.answerType === "true-false-cannot-say" ? "TFC".indexOf(k) : -1;
         const byLetter = LETTERS.indexOf(k);
-        const pick = byNumber >= 0 ? byNumber : byLetter;
+        const pick = byNumber >= 0 ? byNumber : tfc >= 0 ? tfc : byLetter;
         if (pick >= 0 && pick < (question.options?.length ?? 0)) {
           e.preventDefault();
           dispatch({ type: "answer", response: String(pick), now });
@@ -73,7 +78,7 @@ export function DrillRunner({ drill, seed, mode, instantFeedback, startedAt, onF
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [running, state.feedback, isMcq, question]);
+  }, [running, state.feedback, isMcq, question, drill.answerType]);
 
   const count = drill.questionCount;
   const timerLabel = drill.timing.mode === "total" ? "Time remaining" : "Time remaining for this question";
@@ -96,8 +101,8 @@ export function DrillRunner({ drill, seed, mode, instantFeedback, startedAt, onF
         <Timer remainingMs={remainingMs(state)} totalMs={totalMs(state)} label={timerLabel} />
       </div>
 
-      <section aria-label={`Question ${state.index + 1}`} className="flex flex-1 flex-col justify-center py-8">
-        <div className="mb-8 min-h-24">
+      <section aria-label={`Question ${state.index + 1}`} className="flex flex-1 flex-col justify-center py-6">
+        <div className="mb-6 min-h-24">
           <QuestionView question={question} />
         </div>
 
@@ -106,17 +111,28 @@ export function DrillRunner({ drill, seed, mode, instantFeedback, startedAt, onF
             question={question}
             drill={drill}
             outcome={state.feedback.outcome}
+            marks={state.answers.at(-1)?.marks}
             response={state.feedback.response}
             onContinue={() => dispatch({ type: "continue", now: performance.now() })}
           />
         ) : isMcq ? (
           <McqOptions
             options={question.options ?? []}
+            tfc={drill.answerType === "true-false-cannot-say"}
             onPick={(i) => dispatch({ type: "answer", response: String(i), now: performance.now() })}
+          />
+        ) : isPair ? (
+          <PairAnswer
+            key={state.index}
+            labels={question.inputLabels ?? ["Low", "High"]}
+            onSubmit={(v) => dispatch({ type: "answer", response: v, now: performance.now() })}
+            onSkip={() => dispatch({ type: "answer", response: null, now: performance.now() })}
           />
         ) : (
           <TypedAnswer
             key={state.index}
+            unit={question.unit}
+            allowSuffix={drill.scoring === "log-distance"}
             onSubmit={(v) => dispatch({ type: "answer", response: v, now: performance.now() })}
             onSkip={() => dispatch({ type: "answer", response: null, now: performance.now() })}
           />
@@ -144,9 +160,10 @@ export function DrillRunner({ drill, seed, mode, instantFeedback, startedAt, onF
   );
 }
 
-function McqOptions({ options, onPick }: { options: string[]; onPick: (i: number) => void }) {
+function McqOptions({ options, onPick, tfc }: { options: string[]; onPick: (i: number) => void; tfc?: boolean }) {
+  const cols = options.length === 3 ? "sm:grid-cols-3" : options.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-5";
   return (
-    <div role="group" aria-label="Answer options" className="grid gap-2 sm:grid-cols-5">
+    <div role="group" aria-label="Answer options" className={`grid gap-2 ${cols}`}>
       {options.map((o, i) => (
         <button
           key={i}
@@ -154,15 +171,83 @@ function McqOptions({ options, onPick }: { options: string[]; onPick: (i: number
           onClick={() => onPick(i)}
           className="flex min-h-14 items-center gap-3 rounded-lg border border-line bg-surface px-4 text-left hover:border-accent sm:flex-col sm:justify-center sm:gap-1 sm:px-2 sm:text-center"
         >
-          <kbd className="num text-xs text-muted">{LETTERS[i]}</kbd>
-          <span className="num text-lg font-medium">{o}</span>
+          <kbd className="num text-xs text-muted">{tfc ? `${i + 1} · ${"TFC"[i]}` : LETTERS[i]}</kbd>
+          <span className={`text-lg font-medium ${tfc ? "" : "num"}`}>{o}</span>
         </button>
       ))}
     </div>
   );
 }
 
-function TypedAnswer({ onSubmit, onSkip }: { onSubmit: (v: string) => void; onSkip: () => void }) {
+/** Two boxes (low/high or bid/ask). Tab moves between them, Enter submits. */
+function PairAnswer({ labels, onSubmit, onSkip }: { labels: [string, string]; onSubmit: (v: string) => void; onSkip: () => void }) {
+  const [a, setA] = useState("");
+  const [b, setB] = useState("");
+  const [error, setError] = useState("");
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => first.current?.focus(), []);
+  const clean = (v: string) => v.replace(/[^0-9.,\-kmbnte]/gi, "");
+  const keys = (e: React.KeyboardEvent) => {
+    if (e.key === "s" || e.key === "S") {
+      e.preventDefault();
+      onSkip();
+    }
+  };
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const x = parseTyped(a);
+        const y = parseTyped(b);
+        if (x === null || y === null) return setError(`Enter both ${labels[0].toLowerCase()} and ${labels[1].toLowerCase()}.`);
+        if (y < x) return setError(`${labels[1]} must be at least ${labels[0].toLowerCase()}.`);
+        onSubmit(`${a.trim()}${PAIR_SEP}${b.trim()}`);
+      }}
+    >
+      <div className="flex flex-wrap items-end gap-2">
+        {[
+          [labels[0], a, setA, first] as const,
+          [labels[1], b, setB, null] as const,
+        ].map(([label, value, set, ref]) => (
+          <label key={label} className="flex min-w-32 flex-1 flex-col text-xs text-muted">
+            {label}
+            <input
+              ref={ref}
+              value={value}
+              onChange={(e) => {
+                setError("");
+                set(clean(e.target.value));
+              }}
+              onKeyDown={keys}
+              inputMode="decimal"
+              autoComplete="off"
+              className="num mt-1 min-h-14 w-full rounded-lg border border-line bg-surface px-4 text-2xl text-fg outline-none focus:border-accent"
+            />
+          </label>
+        ))}
+        <button type="submit" className="min-h-14 rounded-lg bg-accent px-5 font-medium text-on-accent hover:bg-accent-strong">
+          Enter
+        </button>
+      </div>
+      <p className="min-h-5 text-sm text-bad" role="alert">
+        {error}
+      </p>
+    </form>
+  );
+}
+
+function TypedAnswer({
+  onSubmit,
+  onSkip,
+  unit,
+  allowSuffix,
+}: {
+  onSubmit: (v: string) => void;
+  onSkip: () => void;
+  unit?: string;
+  allowSuffix?: boolean;
+}) {
   const [value, setValue] = useState("");
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => ref.current?.focus(), []);
@@ -181,7 +266,7 @@ function TypedAnswer({ onSubmit, onSkip }: { onSubmit: (v: string) => void; onSk
         id="answer"
         ref={ref}
         value={value}
-        onChange={(e) => setValue(e.target.value.replace(/[^0-9.,\-]/g, ""))}
+        onChange={(e) => setValue(e.target.value.replace(allowSuffix ? /[^0-9.,\-kmbnte]/gi : /[^0-9.,\-]/g, ""))}
         onKeyDown={(e) => {
           if (e.key === "s" || e.key === "S") {
             e.preventDefault();
@@ -191,8 +276,10 @@ function TypedAnswer({ onSubmit, onSkip }: { onSubmit: (v: string) => void; onSk
         inputMode="decimal"
         autoComplete="off"
         enterKeyHint="go"
-        className="num min-h-14 w-full rounded-lg border border-line bg-surface px-4 text-2xl outline-none focus:border-accent"
+        placeholder={allowSuffix ? "e.g. 4500 or 4.5k" : undefined}
+        className="num min-h-14 w-full rounded-lg border border-line bg-surface px-4 text-2xl outline-none placeholder:text-base placeholder:text-muted focus:border-accent"
       />
+      {unit && <span className="self-center text-sm text-muted">{unit}</span>}
       <button type="submit" className="min-h-14 rounded-lg bg-accent px-5 font-medium text-on-accent hover:bg-accent-strong">
         Enter
       </button>
@@ -204,20 +291,30 @@ function FeedbackPanel({
   question,
   drill,
   outcome,
+  marks,
   response,
   onContinue,
 }: {
   question: Question;
   drill: ResolvedDrill;
+  marks?: number;
   outcome: string;
   response: string | null;
   onContinue: () => void;
 }) {
-  const ok = outcome === "correct";
+  const partial = PARTIAL_SCORING.includes(drill.scoring);
+  // Partial-credit drills always pause, so you can see how your range or quote scored.
+  const ok = outcome === "correct" && !partial;
   return (
     <div role="status" className={`rounded-lg border p-4 ${ok ? "border-good bg-good-soft" : "border-bad bg-bad-soft"}`}>
       <p className={`font-medium ${ok ? "text-good" : "text-bad"}`}>
-        {ok ? "Correct" : outcome === "skipped" ? "Skipped" : `Not quite: you answered ${describeResponse(question, drill.answerType, response)}`}
+        {ok
+          ? "Correct"
+          : outcome === "skipped"
+            ? "Skipped"
+            : partial
+              ? `${outcome === "correct" ? "Captured" : "Missed"}: ${describeResponse(question, drill.answerType, response)} scores ${marks ?? 0}`
+              : `Not quite: you answered ${describeResponse(question, drill.answerType, response)}`}
       </p>
       {!ok && (
         <>

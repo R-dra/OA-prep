@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getDrill } from "@/lib/drills/registry";
 import { DIFFICULTIES, resolveDrill, type Difficulty, type ResolvedDrill } from "@/lib/drills/types";
-import { SCORING_LABEL } from "@/lib/drills/labels";
-import { totalScore } from "@/lib/drills/scoring";
+import { ANSWER_LABEL, SCORING_LABEL } from "@/lib/drills/labels";
+import { sumMarks } from "@/lib/drills/scoring";
 import { rankRun } from "@/lib/drills/points";
 import { fmtSeconds } from "@/lib/format";
 import { newSeed } from "@/lib/rng";
@@ -15,6 +15,15 @@ import { getStore, type RunMode, type RunRecord } from "@/lib/storage";
 import { DrillRunner, type FinishedRun } from "./DrillRunner";
 
 type Active = { drill: ResolvedDrill; seed: string; mode: RunMode; instantFeedback: boolean; startedAt: number; wallClock: string };
+
+const KEY_HELP: Record<string, string> = {
+  mcq: "Keyboard: 1–5 or A–E to answer.",
+  "true-false-cannot-say": "Keyboard: T, F or C (or 1–3) to answer.",
+  "typed-number": "Keyboard: type the number and press Enter.",
+  range: "Keyboard: type low, Tab, type high, Enter.",
+  "bid-ask": "Keyboard: type bid, Tab, type ask, Enter.",
+  rank: "",
+};
 
 export function PlayClient({ slug }: { slug: string }) {
   use(browser("The drill runner uses the clock and saved settings in localStorage."));
@@ -66,7 +75,7 @@ export function PlayClient({ slug }: { slug: string }) {
       saving.current = true;
       const store = getStore();
       const { drill } = active;
-      const score = totalScore(drill.scoring, finished.answers.map((a) => a.outcome));
+      const score = sumMarks(drill.scoring, finished.answers);
       const run: RunRecord = {
         version: 1,
         id: crypto.randomUUID(),
@@ -127,8 +136,8 @@ export function PlayClient({ slug }: { slug: string }) {
   const count = resolved.questionCount;
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8">
-      <Link href="/#drills" className="text-sm text-muted hover:text-fg">
-        ← All drills
+      <Link href={`/drills/${slug}`} className="text-sm text-muted hover:text-fg">
+        ← About {config.title}
       </Link>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">{config.title}</h1>
       <p className="mt-1 text-muted">{config.summary}</p>
@@ -232,7 +241,7 @@ export function PlayClient({ slug }: { slug: string }) {
           {[
             ["Questions", typeof count === "number" ? String(count) : "Until time's up"],
             [resolved.timing.mode === "total" ? "Time" : "Per question", fmtSeconds(resolved.timing.seconds)],
-            ["Answer", resolved.answerType === "mcq" ? "Multiple choice" : "Type the number"],
+            ["Answer", ANSWER_LABEL[resolved.answerType]],
             ["Scoring", SCORING_LABEL[resolved.scoring]],
           ].map(([k, v]) => (
             <div key={k} className="bg-surface px-3 py-2">
@@ -251,8 +260,7 @@ export function PlayClient({ slug }: { slug: string }) {
             Start {mode === "ranked" ? "ranked run" : "practice"}
           </button>
           <p className="mt-3 text-xs text-muted">
-            Keyboard: <kbd>1</kbd>–<kbd>5</kbd> or <kbd>A</kbd>–<kbd>E</kbd> to answer, <kbd>Enter</kbd> to submit a typed answer,{" "}
-            <kbd>S</kbd> to skip. Press <kbd>Enter</kbd> to start.
+            {KEY_HELP[resolved.answerType]} <kbd>S</kbd> skips. Press <kbd>Enter</kbd> to start.
           </p>
         </div>
       </div>

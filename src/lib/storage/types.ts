@@ -9,6 +9,8 @@ export type AnswerRecord = {
   /** MCQ: chosen option index as a string. Typed: the raw input. null when skipped / timed out. */
   response: string | null;
   outcome: Outcome;
+  /** Marks earned (can be fractional or negative). Missing on very old records. */
+  marks?: number;
   timeMs: number;
   skills: SkillTag[];
 };

@@ -4,7 +4,7 @@
  */
 import type { AnswerRecord, RunMode } from "../storage/types";
 import { grade, questionAt } from "./run";
-import type { Outcome } from "./scoring";
+import { PARTIAL_SCORING, type Outcome } from "./scoring";
 import type { ResolvedDrill } from "./types";
 
 export type Feedback = { outcome: Outcome; response: string | null; autoAdvanceAt: number | null };
@@ -77,11 +77,12 @@ function advance(s: RunnerState, now: number): RunnerState {
 
 function record(s: RunnerState, response: string | null, now: number): RunnerState {
   const q = questionAt(s.drill, s.seed, s.index);
-  const outcome = grade(q, s.drill.answerType, response);
+  const { outcome, marks } = grade(q, s.drill, response);
   const answer: AnswerRecord = {
     index: s.index,
     response,
     outcome,
+    marks,
     timeMs: Math.round(now - s.questionStartedAt),
     skills: q.skills,
   };
@@ -89,7 +90,7 @@ function record(s: RunnerState, response: string | null, now: number): RunnerSta
   if (!s.instantFeedback) return advance(withAnswer, now);
   return {
     ...withAnswer,
-    feedback: { outcome, response, autoAdvanceAt: outcome === "correct" ? now + CORRECT_FEEDBACK_MS : null },
+    feedback: { outcome, response, autoAdvanceAt: outcome === "correct" && !PARTIAL_SCORING.includes(s.drill.scoring) ? now + CORRECT_FEEDBACK_MS : null },
   };
 }
 

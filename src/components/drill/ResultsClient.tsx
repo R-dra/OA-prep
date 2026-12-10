@@ -8,6 +8,7 @@ import { getDrill } from "@/lib/drills/registry";
 import { resolveDrill } from "@/lib/drills/types";
 import { describeResponse, questionAt, runStats, shareText } from "@/lib/drills/run";
 import { SCORING_LABEL } from "@/lib/drills/labels";
+import { PARTIAL_SCORING } from "@/lib/drills/scoring";
 import { fmt, ordinal } from "@/lib/format";
 import { getStore, type RunRecord } from "@/lib/storage";
 import { QuestionView } from "./QuestionView";
@@ -53,6 +54,7 @@ function Results({ run, slug }: { run: RunRecord; slug: string }) {
   const total = typeof drill.questionCount === "number" ? drill.questionCount : undefined;
   const share = shareText(run, config.title, total);
   const [copied, setCopied] = useState(false);
+  const partial = PARTIAL_SCORING.includes(run.scoring);
 
   const again = `/drills/${slug}/play?format=${run.formatId}&mode=${run.mode}`;
   const replay = `/drills/${slug}/play?format=${run.formatId}&difficulty=${run.difficulty}&seed=${run.seed}`;
@@ -70,7 +72,11 @@ function Results({ run, slug }: { run: RunRecord; slug: string }) {
 
       <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">
         <Stat label="Score" value={fmt(run.score, 2)} hint={SCORING_LABEL[run.scoring]} />
-        <Stat label="Accuracy" value={`${Math.round(stats.accuracy * 100)}%`} hint={`${stats.correct} of ${stats.correct + stats.wrong} attempted`} />
+        <Stat
+          label={partial ? "Hit rate" : "Accuracy"}
+          value={`${Math.round(stats.accuracy * 100)}%`}
+          hint={`${stats.correct} of ${stats.correct + stats.wrong} ${partial ? "captured" : "attempted"}`}
+        />
         <Stat label="Avg time" value={`${(stats.avgTimeMs / 1000).toFixed(1)}s`} hint={`${stats.answered}${total ? ` of ${total}` : ""} answered`} />
         {run.points ? (
           <Stat
@@ -143,7 +149,8 @@ function Results({ run, slug }: { run: RunRecord; slug: string }) {
                       <QuestionView question={q} compact />
                       <span className="num mt-1 block text-xs text-muted">
                         You: <span className={tone}>{describeResponse(q, drill.answerType, a.response)}</span> · Answer:{" "}
-                        <span className="text-fg">{q.answerText}</span> · {(a.timeMs / 1000).toFixed(1)}s
+                        <span className="text-fg">{q.answerText}</span>
+                        {partial && a.marks !== undefined && <> · {fmt(a.marks, 3)} pts</>} · {(a.timeMs / 1000).toFixed(1)}s
                       </span>
                     </span>
                   </summary>
