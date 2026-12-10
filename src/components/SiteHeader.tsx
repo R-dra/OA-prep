@@ -11,7 +11,7 @@ export function SiteHeader() {
           {SITE_NAME}
         </Link>
         <nav aria-label="Main" className="flex gap-4 text-sm text-muted">
-          <Link href="/#drills" className="hover:text-fg">
+          <Link href="/drills" className="hover:text-fg">
             Drills
           </Link>
         </nav>

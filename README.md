@@ -21,6 +21,8 @@ npm run build && npm start
 ```
 src/
   app/                         Next.js App Router pages
+    drills                     Catalogue: grouped by category, search and filter
+    drills/[slug]              Drill page: what it tests, formats, sample question
     drills/[slug]/play         Setup screen + drill runner
     drills/[slug]/results      Score, points, share grid, per-question review
   components/
@@ -73,7 +75,11 @@ Each generator computes the answer with the same code that builds the question. 
 
 4. Run `npm test && npm run lint && npm run build`. The drill gets play and results pages automatically.
 
-New answer types (range, rank, bid/ask, true/false/cannot say) need a matching branch in `grade()` (`src/lib/drills/run.ts`) and an input component in `DrillRunner`.
+Also give it an `about` block (what it tests, where you'll meet it, how to improve) for the drill page.
+
+Answer types supported by the runner: `mcq`, `true-false-cannot-say`, `typed-number`, `range` and `bid-ask`. Scoring rules: `plus-one`, `plus-minus`, `negative-marking`, `interval-ratio`, `market-width` and `log-distance`. A new answer type needs a branch in `grade()` (`src/lib/drills/run.ts`) and an input component in `DrillRunner`.
+
+Display kinds for prompts (`question.display`): `text`, `expression`, `sequence`, `table`, `chart`, `orderbook` and `givens`. They are rendered by `QuestionView`.
 
 ## Storage
 

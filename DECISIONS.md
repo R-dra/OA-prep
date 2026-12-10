@@ -17,6 +17,20 @@ Places where the spec was open and I picked the simplest reasonable option. Each
 11. **Per-question timeouts.** When a per-question clock runs out, the question is recorded as skipped (0 marks). No Phase 1 drill uses per-question timing yet; the runner supports it for Numerical Reasoning in Phase 2.
 12. **Instant feedback.** Correct answers flash for 0.45 s and move on. Wrong answers show the answer and worked solution and wait for Enter. The total clock keeps running during feedback.
 13. **Timer colours.** Amber at 25% of time left, red at 10%. Screen readers hear "1 minute / 30 seconds / 10 seconds remaining" through a polite live region instead of every tick.
-14. **Drill detail pages.** `/drills/[slug]` and `/drills` belong to Phase 2. For now the landing page links straight to each drill's play page, which has the setup options.
+14. **Drill detail pages.** Done in Phase 2 (see below).
 15. **Results page lookup.** Results are found by `?run=<id>` in `localStorage`, so a results link only works on the device that played the run. Phase 5 can make them shareable.
 16. **Dependencies.** Only the stated stack. `@types/node` was bumped from 20 to 22 so Vitest's peer dependency resolves. Next.js 16 came from `create-next-app` with Cache Components on; browser-only parts use React's `use(browser())` inside `<Suspense>`.
+
+## Phase 2
+
+17. **Intervals and Fermi stay computed.** The spec allows hand-written content only for verbal and situational items, so neither drill uses trivia ("how tall is Everest?"). Intervals asks for a 90% range on quantities that are exact but too hard to work out in 30 seconds (3-number products, powers, square roots, compound interest, long division). Fermi gives you the assumptions (population, rates, capacities) as awkward numbers, and you estimate the chain in your head. Both answers are computed, so they're always right.
+18. **Interval scoring.** If the range holds the answer, the score is low ÷ high, so a perfect point guess scores 1. A miss scores 0. "Correct" in the stats means the range captured the answer.
+19. **Make a Market scoring.** Quotes are scored against the expected (fair) value, as Rudra decided on 2026-12-10. If bid ≤ fair value ≤ ask, the score is 1 − (ask − bid) ÷ (max − min outcome). A miss scores 0. The solution shows the fair value and standard deviation. There is no counterparty yet; a "you get traded against" version could come later.
+20. **Fermi scoring.** The score is 1 − |log₁₀(guess ÷ truth)|, with a minimum of 0. Within 2× counts as "correct". You can type 12k, 3.5m or 2bn.
+21. **Partial-credit feedback.** In Practice with instant feedback, partial-credit drills (Intervals, Make a Market, Fermi) always pause so you can see your score. In the share grid, captured answers are 🟩 (≥ 0.66), 🟨 (≥ 0.33) or 🟧.
+22. **Timings I picked.** Numerical Reasoning: 10 questions, 90 s each (per the spec). Data Statements: 15 in 6 min. Fast Fractions: as many as you can in 2 min. Orderbooks: 5 min, +1/−1. Case Maths: 12 in 5 min. Make a Market and Intervals: 10 questions, 30 s each. Fermi: 8 questions, 45 s each.
+23. **Numerical Reasoning has no calculator.** Real tests from the big providers often allow one. Here the numbers are kept workable by hand. Questions alternate between tables and bar charts. Every bar is labelled with its value, because test charts need exact readings.
+24. **Data Statements "cannot say".** "Cannot say" items are about a period outside the table or a measure the table doesn't show (profit, staff, prices). The generator aims for an even split of True / False / Cannot say. T, F and C work as shortcuts.
+25. **"Where you'll meet it" copy** is generic ("trading-firm assessments", "graduate numerical tests from the major providers") and names no firms, so it doesn't invent mappings. Firm-specific data waits for `firms.json` in Phase 4.
+26. **Chart colours** use a validated colour-blind-safe categorical order (separate from the teal accent), with light and dark steps.
+27. **Bigger runs.** Records now store marks per answer (fractional for partial-credit drills). Older Phase 1 records without marks fall back to the scoring rule.

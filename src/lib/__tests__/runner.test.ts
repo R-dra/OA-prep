@@ -82,3 +82,13 @@ describe("format helpers", () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 100].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "100th"]);
   });
 });
+
+describe("typed suffixes", () => {
+  it("parses k / m / bn and exponents", () => {
+    expect(parseTyped("12k")).toBe(12000);
+    expect(parseTyped("3.5m")).toBe(3_500_000);
+    expect(parseTyped("2bn")).toBe(2e9);
+    expect(parseTyped("4e6")).toBe(4e6);
+    expect(parseTyped("£1,200")).toBe(1200);
+  });
+});

@@ -19,6 +19,9 @@ export type SkillTag =
   | "conditional-probability"
   | "expected-value"
   | "estimation"
+  | "order-books"
+  | "market-making"
+  | "business-maths"
   // reasoning
   | "pattern-recognition"
   | "verbal-logic"
@@ -50,7 +53,9 @@ export type ScoringRule =
   | "plus-minus"
   | "negative-marking"
   | "interval-ratio"
-  | "rank-distance";
+  | "rank-distance"
+  | "market-width"
+  | "log-distance";
 
 export type Timing = { mode: "total" | "per-question"; seconds: number };
 
@@ -58,7 +63,23 @@ export type Timing = { mode: "total" | "per-question"; seconds: number };
 export type QuestionDisplay =
   | { kind: "text" }
   | { kind: "expression"; expression: string }
-  | { kind: "sequence"; terms: (number | null)[] };
+  | { kind: "sequence"; terms: (number | null)[] }
+  | { kind: "table"; table: DataTable }
+  | { kind: "chart"; table: DataTable }
+  | { kind: "orderbook"; bids: BookLevel[]; asks: BookLevel[] }
+  | { kind: "givens"; lines: string[]; question: string };
+
+export type DataTable = {
+  title: string;
+  unit: string;
+  rowHeader: string;
+  rows: string[];
+  cols: string[];
+  values: number[][];
+};
+
+/** One price level of an order book. */
+export type BookLevel = { price: number; size: number };
 
 export type Question = {
   prompt: string;
@@ -73,6 +94,12 @@ export type Question = {
   /** MCQ options (already shuffled) and which one is right. */
   options?: string[];
   correctIndex?: number;
+  /** Labels for two-box answers (range, bid-ask). */
+  inputLabels?: [string, string];
+  /** For bid-ask: the width that scores zero (usually the full range of outcomes). */
+  scoreScale?: number;
+  /** Units shown next to typed answers, e.g. "£m". */
+  unit?: string;
   /** Worked solution shown on the results page. */
   solution: string;
   /** Generator-specific data so tests can recompute the answer independently. */
@@ -100,11 +127,20 @@ export type DrillFormat = {
   baseline?: { mean: number; sd: number };
 };
 
+export type DrillAbout = {
+  /** What the drill tests. */
+  tests: string;
+  /** The kinds of assessment where this shows up. Generic: no firm-specific claims. */
+  whereYoullMeetIt: string;
+  howToImprove: string[];
+};
+
 export type DrillConfig = {
   slug: string;
   title: string;
   /** One line for cards. */
   summary: string;
+  about: DrillAbout;
   category: DrillCategory;
   skills: SkillTag[];
   timing: Timing;
