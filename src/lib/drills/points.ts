@@ -39,10 +39,11 @@ export type PointsResult = { percentile: number; points: number; estimated: bool
 export function rankRun(
   score: number,
   storedScores: number[],
-  baseline: { key: string; mean: number; sd: number },
+  baseline: { key: string; mean: number; sd: number; lowerIsBetter?: boolean },
 ): PointsResult {
   const estimated = storedScores.length < MIN_REAL_SAMPLE;
   const pool = estimated ? baselineDistribution(baseline.key, baseline.mean, baseline.sd) : storedScores;
-  const p = percentile(score, pool);
+  // For lower-is-better scores (reaction time), negate everything so "above more people" still means better.
+  const p = baseline.lowerIsBetter ? percentile(-score, pool.map((x) => -x)) : percentile(score, pool);
   return { percentile: p, points: pointsFromPercentile(p), estimated, sampleSize: pool.length };
 }

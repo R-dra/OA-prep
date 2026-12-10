@@ -1,4 +1,5 @@
 import type { RNG } from "../rng";
+import type { GameId } from "../games/logic";
 
 export type SkillTag =
   // speed & numeracy
@@ -67,7 +68,15 @@ export type QuestionDisplay =
   | { kind: "table"; table: DataTable }
   | { kind: "chart"; table: DataTable }
   | { kind: "orderbook"; bids: BookLevel[]; asks: BookLevel[] }
-  | { kind: "givens"; lines: string[]; question: string };
+  | { kind: "givens"; lines: string[]; question: string }
+  /** Figure series: frames are figure objects; options are their JSON keys. */
+  | { kind: "figures"; frames: import("./generators/figureSeries").Figure[] }
+  /** Premises + question (Logical Statements). */
+  | { kind: "premises"; premises: string[]; question: string }
+  /** Passage + statement (Verbal Statements). */
+  | { kind: "passage"; title: string; text: string; statement: string }
+  /** Scenario + responses to rank (Situational Judgement). */
+  | { kind: "scenario"; scenario: string; responses: string[] }
 
 export type DataTable = {
   title: string;
@@ -89,11 +98,15 @@ export type Question = {
   answerText: string;
   /** Numeric answer, for typed-number questions. */
   answerValue?: number;
+  /** For log-distance scoring: within this factor of the answer counts as correct (default 2). */
+  logFactor?: number;
   /** Accepted absolute error for typed answers (default 1e-9). */
   tolerance?: number;
   /** MCQ options (already shuffled) and which one is right. */
   options?: string[];
   correctIndex?: number;
+  /** For rank answers: response indices in the keyed order (best first). */
+  rankKey?: number[];
   /** Labels for two-box answers (range, bid-ask). */
   inputLabels?: [string, string];
   /** For bid-ask: the width that scores zero (usually the full range of outcomes). */
@@ -106,7 +119,10 @@ export type Question = {
   meta: Record<string, unknown>;
 };
 
-export type Generator = (rng: RNG, difficulty: Difficulty) => Question;
+/** Extra context a generator may use: the format's variant, and the run seed and index (for no-repeat ordering). */
+export type GeneratorContext = { variant?: string; seed?: string; index?: number };
+
+export type Generator = (rng: RNG, difficulty: Difficulty, ctx?: GeneratorContext) => Question;
 
 /** A named preset, e.g. Mental Maths "80 in 8". Overrides the drill defaults. */
 export type DrillFormat = {
@@ -118,6 +134,8 @@ export type DrillFormat = {
   difficulty?: Difficulty;
   answerType?: AnswerType;
   scoring?: ScoringRule;
+  /** Passed to the generator, e.g. Fermi "given" vs "own" assumptions. */
+  variant?: string;
   /** Whether this format can be played ranked (default: drill's `ranked`). */
   ranked?: boolean;
   /**
@@ -153,6 +171,23 @@ export type DrillConfig = {
   formats?: DrillFormat[];
   /** Fallback baseline for formats that don't define one. */
   baseline: { mean: number; sd: number };
+  /** Set for cognitive games: these run their own component instead of the question runner. */
+  game?: GameMeta;
+};
+
+export type GameMeta = {
+  id: GameId;
+  /** How the score reads, e.g. "ms" or "digits". */
+  scoreUnit: string;
+  /** Short explanation of how the score is worked out. */
+  scoreNote: string;
+  /** Reaction time: smaller is better, which flips the percentile. */
+  lowerIsBetter?: boolean;
+};
+
+/** Games don't have questions; this placeholder satisfies the DrillConfig shape. */
+export const gameGenerator: Generator = () => {
+  throw new Error("Cognitive games have no generated questions.");
 };
 
 /** The settings actually used for a run, after applying a format. */
@@ -166,6 +201,7 @@ export type ResolvedDrill = {
   answerType: AnswerType;
   scoring: ScoringRule;
   ranked: boolean;
+  variant?: string;
   baseline: { mean: number; sd: number };
 };
 
@@ -189,6 +225,7 @@ export function resolveDrill(
     answerType: format?.answerType ?? config.answerType,
     scoring: format?.scoring ?? config.scoring,
     ranked,
+    variant: format?.variant,
     baseline: format?.baseline ?? config.baseline,
   };
 }

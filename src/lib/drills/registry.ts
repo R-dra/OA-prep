@@ -1,4 +1,5 @@
-import type { DrillConfig } from "./types";
+import { gameGenerator, type DrillConfig, type GameMeta, type SkillTag } from "./types";
+import { BALLOONS, FLANKER_TRIALS, REACTION_TRIALS, SWITCH_SECONDS } from "../games/logic";
 import { mentalMathsGenerator } from "./generators/mentalMaths";
 import { numberSequencesGenerator } from "./generators/numberSequences";
 import { probabilityGenerator } from "./generators/probability";
@@ -10,13 +11,28 @@ import { caseMathsGenerator } from "./generators/caseMaths";
 import { makeAMarketGenerator } from "./generators/makeAMarket";
 import { intervalsGenerator } from "./generators/intervals";
 import { fermiGenerator } from "./generators/fermi";
+import { figureSeriesGenerator } from "./generators/figureSeries";
+import { logicalStatementsGenerator, situationalJudgementGenerator, verbalStatementsGenerator } from "./generators/content";
 
-const free = (seconds: number, mean: number, sd: number) => ({
-  id: `free-${seconds}`,
-  label: `Free ${seconds} s`,
-  description: "Type answers, as many as you can.",
-  timing: { mode: "total" as const, seconds },
-  baseline: { mean, sd },
+const free = (seconds: number, mean: number, sd: number) => ({ id: `free-${seconds}`, label: `Free ${seconds} s`, description: "Type answers, as many as you can.", timing: { mode: "total" as const, seconds }, baseline: { mean, sd } });
+
+/** Shared shape for the cognitive games. Timing and question count are only shown on cards. */
+const game = (g: Pick<DrillConfig, "slug" | "title" | "summary" | "about"> & { meta: GameMeta; skills: SkillTag[]; seconds: number; trials: number | "until-time-up"; baseline: { mean: number; sd: number } }): DrillConfig => ({
+  slug: g.slug,
+  title: g.title,
+  summary: g.summary,
+  about: g.about,
+  category: "cognitive-games",
+  skills: g.skills,
+  timing: { mode: "total", seconds: g.seconds },
+  questionCount: g.trials,
+  answerType: "mcq",
+  scoring: "plus-one",
+  generator: gameGenerator,
+  ranked: true,
+  defaultDifficulty: "medium",
+  baseline: g.baseline,
+  game: g.meta,
 });
 
 export const DRILLS: DrillConfig[] = [
@@ -110,7 +126,16 @@ export const DRILLS: DrillConfig[] = [
     formats: [
       { id: "standard", label: "Standard", description: "15 questions in 5 minutes.", difficulty: "medium", baseline: { mean: 10, sd: 3 } },
       { id: "hard", label: "Hard", description: "15 harder questions in 6 minutes.", difficulty: "hard", timing: { mode: "total", seconds: 360 }, baseline: { mean: 8, sd: 3 } },
-      { id: "full-test", label: "Full test", description: "30 questions in 12 minutes. Wrong answers cost 0.25, so skip if unsure.", difficulty: "hard", timing: { mode: "total", seconds: 720 }, questionCount: 30, scoring: "negative-marking", baseline: { mean: 14, sd: 5 } },
+      {
+        id: "full-test",
+        label: "Full test",
+        description: "30 questions in 12 minutes. Wrong answers cost 0.25, so skip if unsure.",
+        difficulty: "hard",
+        timing: { mode: "total", seconds: 720 },
+        questionCount: 30,
+        scoring: "negative-marking",
+        baseline: { mean: 14, sd: 5 },
+      },
     ],
   },
   {
@@ -119,7 +144,8 @@ export const DRILLS: DrillConfig[] = [
     summary: "Read a table or chart, then answer a percentage, ratio or growth question in 90 seconds.",
     about: {
       tests: "Pulling the right figures out of a table or bar chart and doing percentage change, share of total, ratios, averages and compound growth on them.",
-      whereYoullMeetIt: "Graduate numerical reasoning tests from the major assessment providers, used widely by banks, Big Four firms and consultancies, follow this table-plus-question format. Calculators are often allowed there; here you work by hand, which builds speed.",
+      whereYoullMeetIt:
+        "Graduate numerical reasoning tests from the major assessment providers, used widely by banks, Big Four firms and consultancies, follow this table-plus-question format. Calculators are often allowed there; here you work by hand, which builds speed.",
       howToImprove: [
         "Read the question before the table, then find only the cells you need.",
         "Check units and headers: thousands vs. millions, quarters vs. years.",
@@ -150,7 +176,7 @@ export const DRILLS: DrillConfig[] = [
       tests: "Checking claims against data, and noticing when the data simply doesn't say: periods outside the table, or measures it never shows.",
       whereYoullMeetIt: "Graduate tests often mix true/false/cannot-say items into numerical and verbal sections, especially for banking and audit programmes.",
       howToImprove: [
-        "\"Cannot say\" means the table lacks the information, not that the sum is hard.",
+        '"Cannot say" means the table lacks the information, not that the sum is hard.',
         "Watch for claims about periods or measures the table doesn't cover.",
         "For threshold claims, add up roughly first; only calculate exactly if it's close.",
       ],
@@ -180,7 +206,7 @@ export const DRILLS: DrillConfig[] = [
       tests: "Fast, exact probability: counting outcomes, complements, drawing without replacement, conditional probability and expected values.",
       whereYoullMeetIt: "Probability questions are a core part of quant trading and market-making assessments, both in online tests and in interviews.",
       howToImprove: [
-        "\"At least one\" almost always means 1 − P(none).",
+        '"At least one" almost always means 1 − P(none).',
         "Without replacement, the denominator drops by one each draw.",
         "For conditional questions, list what's left after the condition and count within it.",
         "With +1/−1 scoring, a guess between two options still has positive expected value; a guess among five doesn't.",
@@ -208,11 +234,7 @@ export const DRILLS: DrillConfig[] = [
     about: {
       tests: "Working out fair value and spread on the fly: expected values, rough standard deviations, and how wide to quote when you're unsure.",
       whereYoullMeetIt: "Market-making games appear in trading-firm assessments and interviews, often as a conversation where you quote and get traded against.",
-      howToImprove: [
-        "Start from the expected value, then size the width to the spread of outcomes.",
-        "For sums of n dice, the standard deviation is about 1.7 × √n.",
-        "A quote that misses scores zero, so don't go too tight on wide distributions.",
-      ],
+      howToImprove: ["Start from the expected value, then size the width to the spread of outcomes.", "For sums of n dice, the standard deviation is about 1.7 × √n.", "A quote that misses scores zero, so don't go too tight on wide distributions."],
     },
     category: "markets-estimation",
     skills: ["market-making", "expected-value"],
@@ -260,19 +282,20 @@ export const DRILLS: DrillConfig[] = [
   {
     slug: "fermi-estimation",
     title: "Fermi Estimation",
-    summary: "Chain together awkward numbers to estimate a total. Scored by orders of magnitude.",
+    summary: "Estimate a real-world quantity in two modes: from given numbers, or from your own assumptions.",
     about: {
-      tests: "Multiplying and dividing several awkward numbers in your head quickly, by rounding sensibly and keeping track of powers of ten.",
-      whereYoullMeetIt: "Market-sizing and estimation questions come up in consulting case interviews and in trading-firm assessments.",
+      tests: "Breaking a big unknown (piano tuners in a city, golf balls in a bus) into a chain of smaller estimates, and multiplying it through quickly by rounding sensibly and tracking powers of ten.",
+      whereYoullMeetIt: "Market-sizing and estimation questions come up in consulting case interviews and in trading-firm assessments and interviews.",
       howToImprove: [
+        "Say the chain out loud before any numbers: population → households → share who own one → uses per year → capacity per provider.",
         "Round each figure to one significant figure and track the powers of ten separately.",
-        "Pair numbers that cancel nicely (25 × 4, 2 × 5) before multiplying.",
+        "In 'your assumptions' mode, sanity-check each assumption against something you know (UK ≈ 68m people, ≈ 28m households).",
         "You can type 12k, 3.5m or 2bn.",
       ],
     },
     category: "markets-estimation",
     skills: ["estimation", "multiplication"],
-    timing: { mode: "per-question", seconds: 45 },
+    timing: { mode: "per-question", seconds: 90 },
     questionCount: 8,
     answerType: "typed-number",
     scoring: "log-distance",
@@ -281,8 +304,16 @@ export const DRILLS: DrillConfig[] = [
     defaultDifficulty: "medium",
     baseline: { mean: 5.5, sd: 1.2 },
     formats: [
-      { id: "standard", label: "Standard", description: "8 estimates, 45 seconds each.", difficulty: "medium", baseline: { mean: 5.5, sd: 1.2 } },
-      { id: "hard", label: "Hard", description: "8 estimates with more awkward numbers.", difficulty: "hard", baseline: { mean: 5, sd: 1.3 } },
+      { id: "given", label: "Given numbers", description: "8 questions, 90 seconds each. The assumptions are given as awkward numbers; you work the chain out in your head.", variant: "given", baseline: { mean: 5.5, sd: 1.2 } },
+      {
+        id: "own",
+        label: "Your assumptions",
+        description: "5 questions, 3 minutes each. Only the question is given; you choose the assumptions. Within 3× of the reference counts as correct.",
+        variant: "own",
+        timing: { mode: "per-question", seconds: 180 },
+        questionCount: 5,
+        baseline: { mean: 2.8, sd: 0.9 },
+      },
     ],
   },
   {
@@ -292,11 +323,7 @@ export const DRILLS: DrillConfig[] = [
     about: {
       tests: "Reading an order book quickly: best bid and ask, mid, spread, depth at a price, and walking the book to price a large order.",
       whereYoullMeetIt: "Order-book questions appear in trading and market-making assessments, and the ideas come up in markets interviews.",
-      howToImprove: [
-        "Buying takes from the asks (lowest first). Selling hits the bids (highest first).",
-        "Average fill is size-weighted. Don't just average the prices.",
-        "Mid is halfway between the best bid and best ask only.",
-      ],
+      howToImprove: ["Buying takes from the asks (lowest first). Selling hits the bids (highest first).", "Average fill is size-weighted. Don't just average the prices.", "Mid is halfway between the best bid and best ask only."],
     },
     category: "markets-estimation",
     skills: ["order-books", "decimals"],
@@ -320,11 +347,7 @@ export const DRILLS: DrillConfig[] = [
     about: {
       tests: "The arithmetic behind business cases: contribution and breakeven, compound growth, margin vs. mark-up, payback and market sizing.",
       whereYoullMeetIt: "Consulting case interviews and some consulting online tests ask for these quickly and without a calculator.",
-      howToImprove: [
-        "Breakeven = fixed costs ÷ (price − variable cost).",
-        "Margin divides profit by revenue; mark-up divides by cost.",
-        "Growth compounds. 10% for two years is 21%, not 20%.",
-      ],
+      howToImprove: ["Breakeven = fixed costs ÷ (price − variable cost).", "Margin divides profit by revenue; mark-up divides by cost.", "Growth compounds. 10% for two years is 21%, not 20%."],
     },
     category: "markets-estimation",
     skills: ["business-maths", "percentages", "division"],
@@ -341,6 +364,212 @@ export const DRILLS: DrillConfig[] = [
       { id: "hard", label: "Hard", description: "12 harder questions in 5 minutes.", difficulty: "hard", baseline: { mean: 7, sd: 2.5 } },
     ],
   },
+
+  // ───────────── Reasoning ─────────────
+  {
+    slug: "figure-series",
+    title: "Figure Series",
+    summary: "Spot the hidden rules in a series of panels and pick the next one.",
+    about: {
+      tests: "Inductive reasoning: finding the rules behind a series of shapes (movement, rotation, counting, alternation) and applying all of them at once.",
+      whereYoullMeetIt: "Inductive and abstract reasoning tests are a standard part of graduate assessment batteries at banks, professional-services firms and consultancies.",
+      howToImprove: [
+        "Track one feature at a time across all panels: position, angle, count, fill, shape.",
+        "Write the change per step (e.g. +2 clockwise) before looking at the options.",
+        "Use the options to eliminate: if only one option has the right number of dots, you're done.",
+      ],
+    },
+    category: "reasoning",
+    skills: ["pattern-recognition"],
+    timing: { mode: "total", seconds: 360 },
+    questionCount: 12,
+    answerType: "mcq",
+    scoring: "plus-one",
+    generator: figureSeriesGenerator,
+    ranked: true,
+    defaultDifficulty: "medium",
+    baseline: { mean: 8, sd: 2.5 },
+    formats: [
+      { id: "standard", label: "Standard", description: "12 series in 6 minutes, two rules each.", difficulty: "medium", baseline: { mean: 8, sd: 2.5 } },
+      { id: "hard", label: "Hard", description: "12 series in 6 minutes, three rules each.", difficulty: "hard", baseline: { mean: 6.5, sd: 2.5 } },
+    ],
+  },
+  {
+    slug: "logical-statements",
+    title: "Logical Statements",
+    summary: "Read the premises and pick the conclusion that must follow.",
+    about: {
+      tests: "Deductive reasoning: what must be true given the premises, as opposed to what's merely likely or possible. Covers 'all/some/none' statements, if-then rules, ordering puzzles and truth-teller problems.",
+      whereYoullMeetIt: "Deductive and logical reasoning sections appear in many graduate aptitude tests, and in some trading and consulting screens.",
+      howToImprove: [
+        "'Some' never tells you about the rest: 'some A are B' allows 'all A are B'.",
+        "From 'if P then Q' and 'not Q' you get 'not P', but from 'not P' you get nothing.",
+        "For ordering puzzles, fix the hard constraints first (who's last, who's adjacent).",
+      ],
+    },
+    category: "reasoning",
+    skills: ["verbal-logic"],
+    timing: { mode: "total", seconds: 300 },
+    questionCount: 5,
+    answerType: "mcq",
+    scoring: "plus-one",
+    generator: logicalStatementsGenerator,
+    ranked: false,
+    defaultDifficulty: "medium",
+    baseline: { mean: 3.5, sd: 1 },
+  },
+  {
+    slug: "verbal-statements",
+    title: "Verbal Statements",
+    summary: "True, false or cannot say, judged only on a short passage.",
+    about: {
+      tests: "Reading carefully and judging statements only on what a passage says, especially the difference between False (contradicted) and Cannot say (not covered).",
+      whereYoullMeetIt: "True/False/Cannot Say verbal reasoning is one of the most common graduate test formats, used widely by banks, law firms and professional-services firms.",
+      howToImprove: ["Use only the passage. Your own knowledge doesn't count.", "Watch the strength of words: 'plans to', 'may', 'most', 'all'.", "False means the passage contradicts it. Cannot say means it just doesn't tell you."],
+    },
+    category: "reasoning",
+    skills: ["verbal-logic"],
+    timing: { mode: "total", seconds: 300 },
+    questionCount: 5,
+    answerType: "true-false-cannot-say",
+    scoring: "plus-one",
+    generator: verbalStatementsGenerator,
+    ranked: false,
+    defaultDifficulty: "medium",
+    baseline: { mean: 3.5, sd: 1 },
+  },
+  {
+    slug: "situational-judgement",
+    title: "Situational Judgement",
+    summary: "Rank four responses to a workplace scenario from most to least effective.",
+    about: {
+      tests: "Judgement in realistic early-career situations: owning mistakes, handling conflict, prioritising and communicating.",
+      whereYoullMeetIt: "Situational judgement tests are used by many graduate employers, often early in the process and alongside numerical and verbal tests.",
+      howToImprove: [
+        "Prefer responses that deal with the problem early, directly and with the right person.",
+        "Hiding a problem or bypassing people usually ranks low, even if it 'works'.",
+        "Partial credit: getting the best and worst responses right matters most.",
+      ],
+    },
+    category: "reasoning",
+    skills: ["judgement"],
+    timing: { mode: "per-question", seconds: 120 },
+    questionCount: 5,
+    answerType: "rank",
+    scoring: "rank-distance",
+    generator: situationalJudgementGenerator,
+    ranked: false,
+    defaultDifficulty: "medium",
+    baseline: { mean: 3.5, sd: 0.8 },
+  },
+
+  // ───────────── Cognitive games ─────────────
+  // Baselines are modelled guesses, labelled "estimated" until real ranked runs exist.
+  game({
+    slug: "reaction-time",
+    title: "Reaction Time",
+    summary: `Wait for green, then press as fast as you can. Median of ${REACTION_TRIALS} tries.`,
+    about: {
+      tests: "Simple reaction speed and the discipline not to jump the gun.",
+      whereYoullMeetIt: "Game-based assessments sometimes include pure speed tasks, and many timed tests reward fast, steady responses.",
+      howToImprove: ["Watch the box, not the keyboard.", "Don't anticipate: early presses don't count and the wait is random.", "Use the median, not your best single try, as your benchmark."],
+    },
+    meta: { id: "reaction-time", scoreUnit: "ms", scoreNote: "Median of valid tries. Lower is better.", lowerIsBetter: true },
+    skills: ["reaction-time"],
+    seconds: 60,
+    trials: REACTION_TRIALS,
+    baseline: { mean: 280, sd: 45 },
+  }),
+  game({
+    slug: "digit-span",
+    title: "Digit Span",
+    summary: "Digits flash one at a time. Type them back in order. Each success adds one.",
+    about: {
+      tests: "Short-term memory for ordered information.",
+      whereYoullMeetIt: "Memory tasks appear in game-based assessments and in some trading-firm cognitive batteries.",
+      howToImprove: ["Group digits into chunks of three or four.", "Say them silently as they appear.", "You get one retry at each length."],
+    },
+    meta: { id: "digit-span", scoreUnit: "digits", scoreNote: "Longest sequence typed back correctly." },
+    skills: ["working-memory"],
+    seconds: 180,
+    trials: "until-time-up",
+    baseline: { mean: 7.5, sd: 1.5 },
+  }),
+  game({
+    slug: "sequence-memory",
+    title: "Sequence Memory",
+    summary: "Squares light up in order. Repeat the pattern; it grows by one each level.",
+    about: {
+      tests: "Spatial working memory for sequences.",
+      whereYoullMeetIt: "Spatial span tasks are common in game-based assessments.",
+      howToImprove: ["Trace the path as a shape rather than single squares.", "Use keys 1–9 to answer quickly once you know the pattern."],
+    },
+    meta: { id: "sequence-memory", scoreUnit: "levels", scoreNote: "Levels completed before the first mistake." },
+    skills: ["working-memory"],
+    seconds: 180,
+    trials: "until-time-up",
+    baseline: { mean: 9, sd: 3 },
+  }),
+  game({
+    slug: "visual-memory",
+    title: "Visual Memory",
+    summary: "A grid of tiles flashes. Tap the ones that lit up. The grid and the count grow.",
+    about: {
+      tests: "Visual short-term memory for positions.",
+      whereYoullMeetIt: "Pattern-recall tasks appear in several game-based assessments.",
+      howToImprove: ["Look at the whole grid as one picture.", "Three wrong taps fail a level; you have three lives."],
+    },
+    meta: { id: "visual-memory", scoreUnit: "levels", scoreNote: "Levels cleared before losing three lives." },
+    skills: ["working-memory"],
+    seconds: 180,
+    trials: "until-time-up",
+    baseline: { mean: 9, sd: 3 },
+  }),
+  game({
+    slug: "risk-balloons",
+    title: "Risk Balloons",
+    summary: `Pump a balloon for money, then bank before it bursts. ${BALLOONS} balloons.`,
+    about: {
+      tests: "Risk-taking under uncertainty, and whether you act on expected value.",
+      whereYoullMeetIt: "Balloon tasks are a classic part of game-based assessments, and the expected-value reasoning matters for trading roles.",
+      howToImprove: ["Burst points are uniform from 1 to 32. Work out the pump count with the best expected payout and stick to it.", "Don't chase losses after a burst."],
+    },
+    meta: { id: "risk-balloons", scoreUnit: "p", scoreNote: "Total pence banked." },
+    skills: ["expected-value"],
+    seconds: 180,
+    trials: BALLOONS,
+    baseline: { mean: 420, sd: 110 },
+  }),
+  game({
+    slug: "arrow-flanker",
+    title: "Arrow Flanker",
+    summary: `Which way does the middle arrow point? Ignore the others. ${FLANKER_TRIALS} rows.`,
+    about: {
+      tests: "Focused attention and resisting distraction.",
+      whereYoullMeetIt: "Attention tasks like this appear in game-based assessments.",
+      howToImprove: ["Fix your eyes on the centre before each row.", "Accuracy first: a wrong answer costs more than a slow one."],
+    },
+    meta: { id: "arrow-flanker", scoreUnit: "correct", scoreNote: `Correct answers out of ${FLANKER_TRIALS}.` },
+    skills: ["attention"],
+    seconds: 90,
+    trials: FLANKER_TRIALS,
+    baseline: { mean: 37, sd: 2.5 },
+  }),
+  game({
+    slug: "task-switching",
+    title: "Task Switching",
+    summary: `Even number or vowel? The question depends on which box it's in. ${SWITCH_SECONDS} seconds.`,
+    about: {
+      tests: "Switching between rules quickly without mixing them up.",
+      whereYoullMeetIt: "Rule-switching tasks appear in game-based assessments.",
+      howToImprove: ["Check which box is lit before reading the pair.", "Wrong answers are subtracted, so don't guess."],
+    },
+    meta: { id: "task-switching", scoreUnit: "points", scoreNote: "Correct minus wrong." },
+    skills: ["attention"],
+    seconds: SWITCH_SECONDS,
+    trials: "until-time-up",
+    baseline: { mean: 40, sd: 10 },
+  }),
 ];
 
 export function getDrill(slug: string): DrillConfig | undefined {

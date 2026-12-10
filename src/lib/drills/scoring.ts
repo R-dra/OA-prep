@@ -6,7 +6,7 @@ export type Graded = { outcome: Outcome; marks: number };
 export const NEGATIVE_MARKING_PENALTY = 0.25;
 
 /** Rules that give partial credit per question (0–1) instead of right/wrong marks. */
-export const PARTIAL_SCORING: readonly ScoringRule[] = ["interval-ratio", "market-width", "log-distance"];
+export const PARTIAL_SCORING: readonly ScoringRule[] = ["interval-ratio", "market-width", "log-distance", "rank-distance"];
 
 /** Marks for a right/wrong/skipped answer under the simple rules. */
 export function marksFor(rule: ScoringRule, outcome: Outcome): number {
@@ -57,11 +57,28 @@ export function marketMarks(bid: number, ask: number, truth: number, scale: numb
 export const FERMI_CORRECT_FACTOR = 2;
 
 /** Order-of-magnitude score: 1 − |log10(guess / truth)|, floored at 0. */
-export function logMarks(guess: number, truth: number): Graded {
+export function logMarks(guess: number, truth: number, correctFactor = FERMI_CORRECT_FACTOR): Graded {
   if (!(guess > 0) || !(truth > 0)) return { outcome: "wrong", marks: 0 };
   const err = Math.abs(Math.log10(guess / truth));
   return {
-    outcome: err <= Math.log10(FERMI_CORRECT_FACTOR) + 1e-12 ? "correct" : "wrong",
+    outcome: err <= Math.log10(correctFactor) + 1e-12 ? "correct" : "wrong",
     marks: Math.round(Math.max(0, 1 - err) * 1000) / 1000,
   };
+}
+
+/** A ranking scoring at least this much counts as "correct" in the stats. */
+export const RANK_CORRECT_THRESHOLD = 0.75;
+
+/**
+ * Ranking: 1 − (sum of how far each response is from its keyed position) ÷ (largest possible sum).
+ * `order` and `key` both list response indices, best first.
+ */
+export function rankMarks(order: number[], key: number[]): Graded {
+  const n = key.length;
+  if (order.length !== n || new Set(order).size !== n || order.some((i) => !(i >= 0 && i < n))) return { outcome: "wrong", marks: 0 };
+  let dist = 0;
+  for (let i = 0; i < n; i++) dist += Math.abs(order.indexOf(i) - key.indexOf(i));
+  // Largest total displacement for n items is floor(n² / 2).
+  const marks = Math.round((1 - dist / Math.floor((n * n) / 2)) * 1000) / 1000;
+  return { outcome: marks >= RANK_CORRECT_THRESHOLD ? "correct" : "wrong", marks };
 }

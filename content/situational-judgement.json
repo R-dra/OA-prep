@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "status": "sample",
+  "description": "Situational Judgement: rank four responses from most to least effective. `key` lists response indices in the keyed order. Original scenarios.",
+  "items": [
+    {
+      "id": "sj-001",
+      "scenario": "You're two weeks into an internship. Your manager wants a client spreadsheet by 5pm. At 3pm you realise you misunderstood a key instruction and need about three more hours to fix it.",
+      "responses": [
+        "Tell your manager now, explain the mistake, and offer either a corrected version later this evening or a reduced version for 5pm.",
+        "Work as fast as you can and hand in whatever you have at 5pm without mentioning the problem.",
+        "Ask another intern to help you finish in time, without telling your manager.",
+        "Email your manager at 4:55pm to say it will be late."
+      ],
+      "key": [0, 2, 3, 1],
+      "explanation": "Flagging early with options lets your manager decide while there's still time. Getting help may solve it, but it hides the risk. A last-minute email gives no time to react. Quietly handing in wrong work is worst, because the client could act on it."
+    },
+    {
+      "id": "sj-002",
+      "scenario": "In team meetings, a fellow graduate keeps presenting work you did together as mostly their own.",
+      "responses": [
+        "Speak to them privately, say how it comes across, and suggest you each present your own parts next time.",
+        "Point it out in the next meeting in front of the team.",
+        "Say nothing and assume your manager will notice eventually.",
+        "Go straight to your manager to complain."
+      ],
+      "key": [0, 3, 2, 1],
+      "explanation": "A private, specific conversation is the most effective first step and keeps the relationship. Going to your manager can work but skips that step. Staying silent changes nothing. Calling it out publicly damages trust and looks unprofessional."
+    },
+    {
+      "id": "sj-003",
+      "scenario": "You spot a wrong figure in a presentation a senior colleague has already sent to a client.",
+      "responses": [
+        "Tell your colleague straight away, with the correct figure and where it comes from.",
+        "Email the client yourself with the correction.",
+        "Mention it to your colleague at the end of the week.",
+        "Do nothing; it's already sent and it wasn't your work."
+      ],
+      "key": [0, 2, 1, 3],
+      "explanation": "Your colleague owns the client relationship and needs to know quickly. Waiting until the end of the week still gets it fixed, but late. Contacting the client directly goes over your colleague's head and could cause confusion. Ignoring it leaves the client with wrong information."
+    },
+    {
+      "id": "sj-004",
+      "scenario": "At an assessment centre group exercise, one candidate is doing most of the talking, two others have barely spoken, and there are ten minutes left.",
+      "responses": [
+        "Suggest the group hears one quick point from each person, then agrees a decision.",
+        "Take charge yourself so the task gets finished.",
+        "Go along with the dominant candidate to save time.",
+        "Tell the dominant candidate they're talking too much."
+      ],
+      "key": [0, 2, 1, 3],
+      "explanation": "Bringing everyone in while keeping to time shows both teamwork and focus. Going along keeps things moving but adds little. Taking over swaps one dominant voice for another. Criticising someone directly in front of assessors usually backfires."
+    },
+    {
+      "id": "sj-005",
+      "scenario": "Your manager asks you to stay late on Friday to finish a piece of work. You have a long-standing family event that evening.",
+      "responses": [
+        "Explain the clash and offer another way to get it done, such as staying late on Thursday or finishing early on Saturday.",
+        "Cancel the family event without mentioning it.",
+        "Turn the request down without giving a reason.",
+        "Agree, then leave on time on Friday without telling anyone."
+      ],
+      "key": [0, 1, 2, 3],
+      "explanation": "Being open and offering another way to get it done meets the need and protects your commitment. Cancelling quietly gets the work done but at a cost you may resent. A flat refusal leaves your manager stuck. Agreeing and then not doing it is the worst: the work isn't done and trust is lost."
+    }
+  ]
+}

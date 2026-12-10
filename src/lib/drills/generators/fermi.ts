@@ -1,107 +1,101 @@
-import type { RNG } from "../../rng";
+import fermiContent from "../../../../content/fermi.json";
+import { createRng, type RNG } from "../../rng";
 import { fmt, fmtCompact } from "../../format";
 import type { Difficulty, Generator } from "../types";
 
-export type FermiKind = "cafes" | "buses" | "storage" | "fuel" | "mechanics";
-
-export const FERMI_LIMITS: Record<Difficulty, { kinds: FermiKind[]; sigFigs: number }> = {
-  easy: { kinds: ["cafes", "fuel", "storage"], sigFigs: 1 },
-  medium: { kinds: ["cafes", "buses", "storage", "fuel", "mechanics"], sigFigs: 2 },
-  hard: { kinds: ["cafes", "buses", "storage", "fuel", "mechanics"], sigFigs: 3 },
+export type FermiFactor = {
+  label: string;
+  /** The model assumption: the reference value in "own assumptions" mode. */
+  value: number;
+  min: number;
+  max: number;
+  /** -1 means divide by this factor. */
+  power?: 1 | -1;
+  /** Value is a percentage (multiply by value / 100). */
+  percent?: boolean;
+  integer?: boolean;
 };
 
-/** A random value in [lo, hi] rounded to `sf` significant figures, so the givens look realistic. */
-function given(rng: RNG, lo: number, hi: number, sf: number): number {
-  const x = lo + rng.next() * (hi - lo);
+export type FermiScenario = {
+  id: string;
+  title: string;
+  question: string;
+  unit: string;
+  factors: FermiFactor[];
+  constant?: number;
+  constantNote?: string;
+};
+
+export const FERMI_SCENARIOS = fermiContent.scenarios as FermiScenario[];
+
+export type FermiVariant = "given" | "own";
+
+/** Significant figures of the generated givens, by difficulty. */
+export const FERMI_SIG_FIGS: Record<Difficulty, number> = { easy: 1, medium: 2, hard: 3 };
+
+/** In "own assumptions" mode, being within this factor of the reference counts as correct. */
+export const OWN_ASSUMPTIONS_FACTOR = 3;
+
+/** The chain: product of factors (dividing where power is −1), times the scenario's constant. */
+export function evaluate(s: FermiScenario, values: number[]): number {
+  return s.factors.reduce((acc, f, i) => {
+    const v = f.percent ? values[i] / 100 : values[i];
+    return f.power === -1 ? acc / v : acc * v;
+  }, s.constant ?? 1);
+}
+
+function draw(rng: RNG, f: FermiFactor, sf: number): number {
+  if (f.min === f.max) return f.min;
+  const x = f.min + rng.next() * (f.max - f.min);
+  if (f.integer) return Math.max(1, Math.round(Number(x.toPrecision(Math.max(sf, 2)))));
   return Number(x.toPrecision(sf));
 }
 
-export const fermiGenerator: Generator = (rng, difficulty) => {
-  const { kinds, sigFigs: sf } = FERMI_LIMITS[difficulty];
-  const kind = rng.pick(kinds);
-  let lines: string[] = [];
-  let question = "";
-  let answer = 0;
-  let unit = "";
-  let working = "";
-  let meta: Record<string, unknown> = { kind };
-  switch (kind) {
-    case "cafes": {
-      const pop = given(rng, 1e6, 9e6, sf);
-      const perDay = given(rng, 0.5, 2.5, sf);
-      const share = given(rng, 15, 60, sf);
-      const capacity = given(rng, 150, 600, sf);
-      answer = (pop * perDay * (share / 100)) / capacity;
-      lines = [`City population: ${fmtCompact(pop)}`, `Coffees per person per day: ${perDay}`, `Bought from cafés: ${share}%`, `Coffees one café serves per day: ${capacity}`];
-      question = "Roughly how many cafés does the city have?";
-      unit = "cafés";
-      working = `${fmtCompact(pop)} × ${perDay} × ${share}% ÷ ${capacity}`;
-      meta = { kind, pop, perDay, share, capacity };
-      break;
-    }
-    case "buses": {
-      const commuters = given(rng, 3e5, 3e6, sf);
-      const share = given(rng, 10, 45, sf);
-      const load = given(rng, 30, 90, sf);
-      const trips = given(rng, 8, 20, sf);
-      answer = (commuters * (share / 100) * 2) / (load * trips);
-      lines = [`Daily commuters: ${fmtCompact(commuters)}`, `Share who take the bus: ${share}%`, "Each commuter makes 2 trips a day", `Average passengers per bus trip: ${load}`, `Trips per bus per day: ${trips}`];
-      question = "Roughly how many buses are in service?";
-      unit = "buses";
-      working = `${fmtCompact(commuters)} × ${share}% × 2 ÷ (${load} × ${trips})`;
-      meta = { kind, commuters, share, load, trips };
-      break;
-    }
-    case "storage": {
-      const users = given(rng, 5e5, 5e7, sf);
-      const photos = given(rng, 0.5, 6, sf);
-      const mb = given(rng, 1.5, 4.5, sf);
-      const days = Math.round(given(rng, 30, 365, sf));
-      answer = (users * photos * mb * days) / 1e6; // TB
-      lines = [`Active users: ${fmtCompact(users)}`, `Photos uploaded per user per day: ${photos}`, `Average photo size: ${mb} MB`, `Period: ${days} days`, "1 TB = 1,000,000 MB"];
-      question = "Roughly how much storage do the new photos need?";
-      unit = "TB";
-      working = `${fmtCompact(users)} × ${photos} × ${mb} MB × ${days} ÷ 1,000,000`;
-      meta = { kind, users, photos, mb, days };
-      break;
-    }
-    case "fuel": {
-      const cars = given(rng, 2e5, 5e6, sf);
-      const km = given(rng, 6000, 20000, sf);
-      const per100 = given(rng, 4.5, 9, sf);
-      answer = (cars * km * per100) / 100;
-      lines = [`Cars in the region: ${fmtCompact(cars)}`, `Kilometres per car per year: ${fmtCompact(km)}`, `Fuel use: ${per100} litres per 100 km`];
-      question = "Roughly how many litres of fuel do the cars use a year?";
-      unit = "litres";
-      working = `${fmtCompact(cars)} × ${fmtCompact(km)} × ${per100} ÷ 100`;
-      meta = { kind, cars, km, per100 };
-      break;
-    }
-    case "mechanics": {
-      const households = given(rng, 4e5, 4e6, sf);
-      const bikes = given(rng, 0.3, 1.5, sf);
-      const services = given(rng, 0.5, 2, sf);
-      const perDay = given(rng, 4, 12, sf);
-      const workDays = 230;
-      answer = (households * bikes * services) / (perDay * workDays);
-      lines = [`Households: ${fmtCompact(households)}`, `Bikes per household: ${bikes}`, `Services per bike per year: ${services}`, `Services one mechanic does per day: ${perDay}`, `Working days per year: ${workDays}`];
-      question = "Roughly how many full-time bike mechanics does the city need?";
-      unit = "mechanics";
-      working = `${fmtCompact(households)} × ${bikes} × ${services} ÷ (${perDay} × ${workDays})`;
-      meta = { kind, households, bikes, services, perDay, workDays };
-      break;
-    }
+const showValue = (f: FermiFactor, v: number) => (f.percent ? `${fmt(v, 2)}%` : Math.abs(v) >= 10000 ? fmtCompact(v) : fmt(v, 4));
+
+/** Scenario for question `index`: a per-run shuffle, so a run doesn't repeat scenarios until all 40 are used. */
+function pickScenario(rng: RNG, seed?: string, index?: number): FermiScenario {
+  if (seed === undefined || index === undefined) return rng.pick(FERMI_SCENARIOS);
+  const order = createRng(`fermi-order:${seed}`).shuffle(FERMI_SCENARIOS);
+  return order[index % order.length];
+}
+
+export const fermiGenerator: Generator = (rng, difficulty, ctx) => {
+  const variant: FermiVariant = ctx?.variant === "own" ? "own" : "given";
+  const s = pickScenario(rng, ctx?.seed, ctx?.index);
+  const constantLine = s.constant !== undefined && s.constantNote ? [s.constantNote] : [];
+
+  if (variant === "own") {
+    const reference = evaluate(s, s.factors.map((f) => f.value));
+    const ref = fmtCompact(Number(reference.toPrecision(2)));
+    const chain = s.factors.map((f) => `${f.power === -1 ? "÷" : "×"} ${f.label.toLowerCase()} ≈ ${showValue(f, f.value)}`);
+    return {
+      prompt: s.question,
+      display: { kind: "givens", lines: [], question: s.question },
+      skills: ["estimation"],
+      answerText: ref,
+      answerValue: reference,
+      logFactor: OWN_ASSUMPTIONS_FACTOR,
+      unit: s.unit,
+      solution: `One reasonable chain: ${chain.join(" ").replace(/^× /, "")}${s.constantNote ? ` (${s.constantNote})` : ""} ≈ ${ref} ${s.unit}. Other sensible assumptions give different answers; within ${OWN_ASSUMPTIONS_FACTOR}× of this counts as correct.`,
+      meta: { variant, id: s.id, values: s.factors.map((f) => f.value) },
+    };
   }
-  // Three significant figures is plenty for an estimate.
+
+  const sf = FERMI_SIG_FIGS[difficulty];
+  const values = s.factors.map((f) => draw(rng, f, sf));
+  const answer = evaluate(s, values);
   const answerText = fmtCompact(Number(answer.toPrecision(3)));
+  const lines = [...s.factors.map((f, i) => `${f.label}: ${showValue(f, values[i])}`), ...constantLine];
+  const working = s.factors.map((f, i) => `${i === 0 ? "" : f.power === -1 ? "÷ " : "× "}${showValue(f, values[i])}`).join(" ");
   return {
-    prompt: `${lines.join(". ")}. ${question}`,
-    display: { kind: "givens", lines, question },
+    prompt: `${lines.join(". ")}. ${s.question}`,
+    display: { kind: "givens", lines, question: s.question },
     skills: ["estimation", "multiplication"],
     answerText,
     answerValue: answer,
-    unit,
-    solution: `${working} ≈ ${answerText} ${unit} (exactly ${fmt(answer, 2)}). Within 2× counts as correct; each factor of 10 off costs a full mark.`,
-    meta: { ...meta, lines, question },
+    unit: s.unit,
+    solution: `${working}${s.constant !== undefined ? ` × ${fmtCompact(s.constant)}` : ""} ≈ ${answerText} ${s.unit} (exactly ${fmt(answer, 2)}). Within 2× counts as correct; each factor of 10 off costs a full mark.`,
+    meta: { variant, id: s.id, values },
   };
 };
