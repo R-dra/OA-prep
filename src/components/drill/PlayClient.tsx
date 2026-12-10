@@ -13,6 +13,7 @@ import { fmtSeconds } from "@/lib/format";
 import { newSeed } from "@/lib/rng";
 import { getStore, type RunMode, type RunRecord } from "@/lib/storage";
 import { DrillRunner, type FinishedRun } from "./DrillRunner";
+import { GameRunner, type GameResult } from "../games/GameRunner";
 
 type Active = { drill: ResolvedDrill; seed: string; mode: RunMode; instantFeedback: boolean; startedAt: number; wallClock: string };
 
@@ -59,23 +60,15 @@ export function PlayClient({ slug }: { slug: string }) {
 
   const start = useCallback(() => {
     saving.current = false;
-    setActive({
-      drill: resolved,
-      seed: replaySeed ?? newSeed(),
-      mode,
-      instantFeedback: mode === "practice" && instantFeedback,
-      startedAt: performance.now(),
-      wallClock: new Date().toISOString(),
-    });
+    setActive({ drill: resolved, seed: replaySeed ?? newSeed(), mode, instantFeedback: mode === "practice" && instantFeedback, startedAt: performance.now(), wallClock: new Date().toISOString() });
   }, [resolved, replaySeed, mode, instantFeedback]);
 
-  const onFinish = useCallback(
-    async (finished: FinishedRun) => {
+  const save = useCallback(
+    async (answers: RunRecord["answers"], score: number, durationMs: number) => {
       if (!active || saving.current) return;
       saving.current = true;
       const store = getStore();
       const { drill } = active;
-      const score = sumMarks(drill.scoring, finished.answers);
       const run: RunRecord = {
         version: 1,
         id: crypto.randomUUID(),
@@ -86,25 +79,28 @@ export function PlayClient({ slug }: { slug: string }) {
         mode: active.mode,
         seed: active.seed,
         startedAt: active.wallClock,
-        durationMs: Math.round((finished.endedAt ?? performance.now()) - finished.startedAt),
+        durationMs: Math.round(durationMs),
         scoring: drill.scoring,
         score,
-        answers: finished.answers,
+        answers,
       };
       if (active.mode === "ranked") {
         const previous = await store.listRuns({ drillSlug: slug, formatId: drill.formatId, mode: "ranked" });
         run.points = rankRun(
           score,
           previous.map((r) => r.score),
-          { key: `${slug}:${drill.formatId}`, ...drill.baseline },
+          { key: `${slug}:${drill.formatId}`, ...drill.baseline, lowerIsBetter: config.game?.lowerIsBetter },
         );
       }
       await store.saveRun(run);
       await store.setPrefs({ lastFormat: { ...(await store.getPrefs()).lastFormat, [slug]: drill.formatId } });
       router.push(`/drills/${slug}/results?run=${run.id}`);
     },
-    [active, router, slug],
+    [active, router, slug, config.game?.lowerIsBetter],
   );
+
+  const onFinish = useCallback((finished: FinishedRun) => active && save(finished.answers, sumMarks(active.drill.scoring, finished.answers), (finished.endedAt ?? performance.now()) - finished.startedAt), [active, save]);
+  const onGameFinish = useCallback((r: GameResult) => active && save(r.answers, r.score, performance.now() - active.startedAt), [active, save]);
 
   // Enter starts from the setup screen.
   useEffect(() => {
@@ -119,18 +115,11 @@ export function PlayClient({ slug }: { slug: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [active, start]);
 
+  if (active && config.game) {
+    return <GameRunner key={active.seed + active.startedAt} id={config.game.id} seed={active.seed} onFinish={onGameFinish} />;
+  }
   if (active) {
-    return (
-      <DrillRunner
-        key={active.seed + active.startedAt}
-        drill={active.drill}
-        seed={active.seed}
-        mode={active.mode}
-        instantFeedback={active.instantFeedback}
-        startedAt={active.startedAt}
-        onFinish={onFinish}
-      />
-    );
+    return <DrillRunner key={active.seed + active.startedAt} drill={active.drill} seed={active.seed} mode={active.mode} instantFeedback={active.instantFeedback} startedAt={active.startedAt} onFinish={onFinish} />;
   }
 
   const count = resolved.questionCount;
@@ -184,37 +173,32 @@ export function PlayClient({ slug }: { slug: string }) {
                     disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"
                   } ${mode === m ? "bg-accent text-on-accent" : "text-muted hover:text-fg"}`}
                 >
-                  <input
-                    type="radio"
-                    name="mode"
-                    value={m}
-                    checked={mode === m}
-                    disabled={disabled}
-                    onChange={() => setMode(m)}
-                    className="sr-only"
-                  />
+                  <input type="radio" name="mode" value={m} checked={mode === m} disabled={disabled} onChange={() => setMode(m)} className="sr-only" />
                   {m === "practice" ? "Practice" : "Ranked"}
                 </label>
               );
             })}
           </div>
           <p className="mt-2 text-sm text-muted">
-            {mode === "ranked"
-              ? "Fixed settings and a fresh question set. Feedback is held until the end, and your score earns up to 1000 points."
-              : "Choose your own settings. Nothing counts towards points."}
+            {mode === "ranked" && config.game
+              ? "A fresh seeded run. Your score earns up to 1000 points."
+              : mode === "ranked"
+                ? "Fixed settings and a fresh question set. Feedback is held until the end, and your score earns up to 1000 points."
+                : "Choose your own settings. Nothing counts towards points."}
           </p>
         </fieldset>
 
-        {mode === "practice" && (
+        {config.game && (
+          <p className="rounded-md border border-line bg-surface-2 px-3 py-2 text-sm">
+            <span className="font-medium">Score:</span> {config.game.scoreNote}
+          </p>
+        )}
+
+        {mode === "practice" && !config.game && (
           <div className="flex flex-wrap items-center gap-6">
             <label className="flex items-center gap-2 text-sm">
               Difficulty
-              <select
-                value={resolved.difficulty}
-                disabled={difficultyFixed}
-                onChange={(e) => setDifficulty(e.target.value as Difficulty)}
-                className="rounded-md border border-line bg-surface px-2 py-1 disabled:opacity-50"
-              >
+              <select value={resolved.difficulty} disabled={difficultyFixed} onChange={(e) => setDifficulty(e.target.value as Difficulty)} className="rounded-md border border-line bg-surface px-2 py-1 disabled:opacity-50">
                 {DIFFICULTIES.map((d) => (
                   <option key={d} value={d}>
                     {d[0].toUpperCase() + d.slice(1)}
@@ -237,30 +221,36 @@ export function PlayClient({ slug }: { slug: string }) {
           </div>
         )}
 
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line text-sm sm:grid-cols-4">
-          {[
-            ["Questions", typeof count === "number" ? String(count) : "Until time's up"],
-            [resolved.timing.mode === "total" ? "Time" : "Per question", fmtSeconds(resolved.timing.seconds)],
-            ["Answer", ANSWER_LABEL[resolved.answerType]],
-            ["Scoring", SCORING_LABEL[resolved.scoring]],
-          ].map(([k, v]) => (
-            <div key={k} className="bg-surface px-3 py-2">
-              <dt className="text-xs text-muted">{k}</dt>
-              <dd className="num mt-0.5">{v}</dd>
-            </div>
-          ))}
-        </dl>
+        {!config.game && (
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line text-sm sm:grid-cols-4">
+            {[
+              ["Questions", typeof count === "number" ? String(count) : "Until time's up"],
+              [resolved.timing.mode === "total" ? "Time" : "Per question", fmtSeconds(resolved.timing.seconds)],
+              ["Answer", ANSWER_LABEL[resolved.answerType]],
+              ["Scoring", SCORING_LABEL[resolved.scoring]],
+            ].map(([k, v]) => (
+              <div key={k} className="bg-surface px-3 py-2">
+                <dt className="text-xs text-muted">{k}</dt>
+                <dd className="num mt-0.5">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
 
         <div>
-          <button
-            type="button"
-            onClick={start}
-            className="min-h-12 rounded-lg bg-accent px-6 font-medium text-on-accent hover:bg-accent-strong"
-          >
+          <button type="button" onClick={start} className="min-h-12 rounded-lg bg-accent px-6 font-medium text-on-accent hover:bg-accent-strong">
             Start {mode === "ranked" ? "ranked run" : "practice"}
           </button>
           <p className="mt-3 text-xs text-muted">
-            {KEY_HELP[resolved.answerType]} <kbd>S</kbd> skips. Press <kbd>Enter</kbd> to start.
+            {config.game ? (
+              <>
+                Press <kbd>Enter</kbd> to open the game. Instructions are on the next screen.
+              </>
+            ) : (
+              <>
+                {KEY_HELP[resolved.answerType]} <kbd>S</kbd> skips. Press <kbd>Enter</kbd> to start.
+              </>
+            )}
           </p>
         </div>
       </div>

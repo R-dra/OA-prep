@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "status": "sample",
+  "description": "Logical Statements: premises plus a question with exactly one option that must follow. Original content.",
+  "items": [
+    {
+      "id": "ls-001",
+      "premises": [
+        "Every analyst on the rates desk passed the modelling exam.",
+        "Some people who passed the modelling exam joined in September.",
+        "Priya is an analyst on the rates desk."
+      ],
+      "question": "Which of these must be true?",
+      "options": [
+        "Priya joined in September.",
+        "Priya passed the modelling exam.",
+        "Everyone who passed the modelling exam is on the rates desk.",
+        "Some rates analysts joined in September.",
+        "None of these must be true."
+      ],
+      "answer": 1,
+      "explanation": "Priya is a rates analyst, and every rates analyst passed, so she passed. The September joiners are only 'some' of those who passed; they might all be on other desks, so neither A nor D follows."
+    },
+    {
+      "id": "ls-002",
+      "premises": ["If the index opens above 100, the fund buys.", "The fund did not buy."],
+      "question": "Which of these must be true?",
+      "options": [
+        "The index opened below 100.",
+        "The index did not open above 100.",
+        "The fund sold.",
+        "The index opened at exactly 100.",
+        "Nothing can be concluded."
+      ],
+      "answer": 1,
+      "explanation": "This is the contrapositive: if not buying, then not 'above 100'. A is the trap, because the index could have opened at exactly 100. Not buying doesn't mean selling."
+    },
+    {
+      "id": "ls-003",
+      "premises": [
+        "Five interns (Ana, Ben, Cara, Dev and Eli) each give one presentation, one after another.",
+        "Ben presents immediately after Ana.",
+        "Cara presents at some point before Ana.",
+        "Dev presents last.",
+        "Eli does not present first."
+      ],
+      "question": "Who presents first?",
+      "options": ["Ana", "Ben", "Cara", "Eli", "It cannot be determined"],
+      "answer": 2,
+      "explanation": "Ana can't be first (Cara comes before her), Ben can't be first (he follows Ana), Dev is last and Eli isn't first. That leaves Cara. Both C-A-B-E-D and C-E-A-B-D fit, but Cara is first in each."
+    },
+    {
+      "id": "ls-004",
+      "premises": ["No trader on the desk works weekends.", "Some of the people who work weekends are analysts."],
+      "question": "Which of these must be true?",
+      "options": [
+        "No analyst is a trader.",
+        "Some analysts are not traders on the desk.",
+        "Some traders on the desk are analysts.",
+        "All analysts work weekends.",
+        "None of these must be true."
+      ],
+      "answer": 1,
+      "explanation": "The analysts who work weekends can't be traders on the desk, so at least some analysts aren't. Other analysts might still be traders, so A doesn't follow."
+    },
+    {
+      "id": "ls-005",
+      "premises": [
+        "Exactly one of these three statements is true:",
+        "(1) The report is late.",
+        "(2) The report is not late, and the client called.",
+        "(3) The report is late, and the client did not call."
+      ],
+      "question": "Which of these must be true?",
+      "options": ["The report is late.", "The report is not late.", "The client called.", "The client did not call.", "It cannot be determined"],
+      "answer": 2,
+      "explanation": "Check the four cases. Late and called: only (1) is true, so this works. Late and no call: (1) and (3) are both true, so it fails. Not late and called: only (2) is true, so it works. Not late and no call: nothing is true, so it fails. In both cases that work, the client called."
+    }
+  ]
+}

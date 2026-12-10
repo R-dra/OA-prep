@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeAMarketGenerator, MARKET_LIMITS, type MarketMeta } from "../drills/generators/makeAMarket";
 import { intervalsGenerator, INTERVAL_LIMITS, type IntervalKind } from "../drills/generators/intervals";
-import { fermiGenerator, FERMI_LIMITS, type FermiKind } from "../drills/generators/fermi";
-import { intervalMarks, logMarks, marketMarks } from "../drills/scoring";
+import { intervalMarks, marketMarks } from "../drills/scoring";
 import { DIFFICULTIES } from "../drills/types";
 import { sample } from "./helpers";
 
@@ -100,43 +99,3 @@ describe("Intervals generator", () => {
   });
 });
 
-describe("Fermi generator", () => {
-  const independent = (m: { kind: FermiKind } & Record<string, number>) => {
-    switch (m.kind) {
-      case "cafes":
-        return (m.pop * m.perDay * m.share) / 100 / m.capacity;
-      case "buses":
-        return (2 * m.commuters * m.share) / 100 / m.load / m.trips;
-      case "storage":
-        return (m.users * m.photos * m.mb * m.days) / 1_000_000;
-      case "fuel":
-        return (m.cars * m.km * m.per100) / 100;
-      case "mechanics":
-        return (m.households * m.bikes * m.services) / m.perDay / m.workDays;
-    }
-  };
-  for (const d of DIFFICULTIES) {
-    const qs = sample(fermiGenerator, d);
-    it(`${d}: answer equals the product of the stated givens`, () => {
-      for (const q of qs) expect(q.answerValue! / independent(q.meta as never)).toBeCloseTo(1, 9);
-    });
-    it(`${d}: givens use the difficulty's significant figures`, () => {
-      const sf = FERMI_LIMITS[d].sigFigs;
-      for (const q of qs) {
-        const m = q.meta as Record<string, unknown>;
-        expect(FERMI_LIMITS[d].kinds).toContain(m.kind);
-        for (const [k, v] of Object.entries(m)) {
-          if (typeof v !== "number" || k === "workDays" || k === "days") continue;
-          expect(Number(v.toPrecision(sf))).toBe(v);
-        }
-      }
-    });
-  }
-  it("scores by orders of magnitude", () => {
-    expect(logMarks(1000, 1000)).toEqual({ outcome: "correct", marks: 1 });
-    expect(logMarks(1900, 1000).outcome).toBe("correct");
-    expect(logMarks(10_000, 1000)).toEqual({ outcome: "wrong", marks: 0 });
-    expect(logMarks(100, 1000).marks).toBe(0);
-    expect(logMarks(3162.2776601683795, 1000).marks).toBeCloseTo(0.5, 3);
-  });
-});

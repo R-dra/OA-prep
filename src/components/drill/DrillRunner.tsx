@@ -8,6 +8,8 @@ import { initRunner, remainingMs, runnerReducer, totalMs, type RunnerState } fro
 import type { ResolvedDrill, Question } from "@/lib/drills/types";
 import type { RunMode } from "@/lib/storage/types";
 import { QuestionView } from "./QuestionView";
+import { FigureView, describeFigure } from "./FigureView";
+import { parseFigure } from "@/lib/drills/generators/figureSeries";
 import { Timer } from "./Timer";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
@@ -118,8 +120,16 @@ export function DrillRunner({ drill, seed, mode, instantFeedback, startedAt, onF
         ) : isMcq ? (
           <McqOptions
             options={question.options ?? []}
+            figures={question.display.kind === "figures"}
+            long={question.display.kind === "premises"}
             tfc={drill.answerType === "true-false-cannot-say"}
             onPick={(i) => dispatch({ type: "answer", response: String(i), now: performance.now() })}
+          />
+        ) : drill.answerType === "rank" && question.display.kind === "scenario" ? (
+          <RankAnswer
+            key={state.index}
+            responses={question.display.responses}
+            onSubmit={(v) => dispatch({ type: "answer", response: v, now: performance.now() })}
           />
         ) : isPair ? (
           <PairAnswer
@@ -160,21 +170,104 @@ export function DrillRunner({ drill, seed, mode, instantFeedback, startedAt, onF
   );
 }
 
-function McqOptions({ options, onPick, tfc }: { options: string[]; onPick: (i: number) => void; tfc?: boolean }) {
-  const cols = options.length === 3 ? "sm:grid-cols-3" : options.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-5";
+function McqOptions({
+  options,
+  onPick,
+  tfc,
+  figures,
+  long,
+}: {
+  options: string[];
+  onPick: (i: number) => void;
+  tfc?: boolean;
+  figures?: boolean;
+  long?: boolean;
+}) {
+  const cols = long ? "" : options.length === 3 ? "sm:grid-cols-3" : options.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-5";
   return (
-    <div role="group" aria-label="Answer options" className={`grid gap-2 ${cols}`}>
+    <div role="group" aria-label="Answer options" className={`grid gap-2 ${figures ? "grid-cols-3 sm:grid-cols-5" : cols}`}>
       {options.map((o, i) => (
         <button
           key={i}
           type="button"
           onClick={() => onPick(i)}
-          className="flex min-h-14 items-center gap-3 rounded-lg border border-line bg-surface px-4 text-left hover:border-accent sm:flex-col sm:justify-center sm:gap-1 sm:px-2 sm:text-center"
+          aria-label={figures ? `Option ${LETTERS[i]}: ${describeFigure(parseFigure(o))}` : undefined}
+          className={`flex min-h-14 items-center gap-3 rounded-lg border border-line bg-surface px-4 text-left hover:border-accent ${
+            long ? "py-2" : "sm:flex-col sm:justify-center sm:gap-1 sm:px-2 sm:text-center"
+          } ${figures ? "flex-col justify-center gap-1 px-1 py-2" : ""}`}
         >
           <kbd className="num text-xs text-muted">{tfc ? `${i + 1} · ${"TFC"[i]}` : LETTERS[i]}</kbd>
-          <span className={`text-lg font-medium ${tfc ? "" : "num"}`}>{o}</span>
+          {figures ? (
+            <FigureView figure={parseFigure(o)} size={72} label="" />
+          ) : (
+            <span className={`${long ? "text-base" : "text-lg font-medium"} ${tfc || long ? "" : "num"}`}>{o}</span>
+          )}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Rank responses: press 1–4 (or A–D, or click) in order from most to least effective. Backspace undoes. */
+function RankAnswer({ responses, onSubmit }: { responses: string[]; onSubmit: (order: string) => void }) {
+  const [order, setOrder] = useState<number[]>([]);
+  const done = order.length === responses.length;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toUpperCase();
+      const i = "1234".indexOf(k) >= 0 ? "1234".indexOf(k) : "ABCD".indexOf(k);
+      if (i >= 0 && i < responses.length) {
+        e.preventDefault();
+        setOrder((o) => (o.includes(i) ? o : [...o, i]));
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        setOrder((o) => o.slice(0, -1));
+      } else if (e.key === "Enter" && done) {
+        e.preventDefault();
+        onSubmit(order.join(","));
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [responses.length, done, order, onSubmit]);
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted">Pick responses from most to least effective. Backspace undoes.</p>
+      <ol className="space-y-2">
+        {responses.map((r, i) => {
+          const pos = order.indexOf(i);
+          return (
+            <li key={i}>
+              <button
+                type="button"
+                onClick={() => setOrder((o) => (o.includes(i) ? o.filter((x) => x !== i) : [...o, i]))}
+                aria-pressed={pos >= 0}
+                className={`flex w-full items-start gap-3 rounded-lg border px-4 py-3 text-left ${pos >= 0 ? "border-accent bg-accent-soft" : "border-line bg-surface hover:border-accent"}`}
+              >
+                <kbd className="num mt-0.5 text-xs text-muted">{"ABCD"[i]}</kbd>
+                <span className="flex-1">{r}</span>
+                <span className="num w-6 text-right font-semibold text-accent" aria-label={pos >= 0 ? `ranked ${pos + 1}` : "not ranked"}>
+                  {pos >= 0 ? pos + 1 : ""}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={!done}
+          onClick={() => onSubmit(order.join(","))}
+          className="min-h-12 rounded-lg bg-accent px-5 font-medium text-on-accent hover:bg-accent-strong disabled:opacity-40"
+        >
+          Submit ranking <kbd className="ml-1 text-xs opacity-80">Enter</kbd>
+        </button>
+        <button type="button" onClick={() => setOrder([])} className="rounded-lg px-4 text-sm text-muted hover:text-fg">
+          Clear
+        </button>
+      </div>
     </div>
   );
 }

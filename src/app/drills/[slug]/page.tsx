@@ -26,7 +26,7 @@ export default async function DrillPage({ params }: PageProps<"/drills/[slug]">)
   if (!config) notFound();
   const formats = config.formats ?? [];
   // A fixed seed, so the sample is the same on every build and every visit.
-  const sample = questionAt(resolveDrill(config), `sample:${slug}`, 0);
+  const sample = config.game ? null : questionAt(resolveDrill(config), `sample:${slug}`, 0);
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8">
@@ -86,11 +86,21 @@ export default async function DrillPage({ params }: PageProps<"/drills/[slug]">)
             <table className="w-full text-sm">
               <thead className="bg-surface-2 text-left text-xs text-muted">
                 <tr>
-                  <th scope="col" className="px-3 py-2 font-normal">Format</th>
-                  <th scope="col" className="px-3 py-2 font-normal">Questions</th>
-                  <th scope="col" className="px-3 py-2 font-normal">Time</th>
-                  <th scope="col" className="px-3 py-2 font-normal">Answer</th>
-                  <th scope="col" className="px-3 py-2 font-normal">Scoring</th>
+                  <th scope="col" className="px-3 py-2 font-normal">
+                    Format
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-normal">
+                    Questions
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-normal">
+                    Time
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-normal">
+                    Answer
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-normal">
+                    Scoring
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line bg-surface">
@@ -119,26 +129,35 @@ export default async function DrillPage({ params }: PageProps<"/drills/[slug]">)
         </section>
       )}
 
-      <section className="mt-8">
-        <h2 className="text-sm font-medium">Sample question</h2>
-        <div className="mt-2 rounded-lg border border-line bg-surface p-4">
-          <QuestionView question={sample} compact />
-          {sample.options && (
-            <ol className="mt-3 flex flex-wrap gap-2 text-sm">
-              {sample.options.map((o, i) => (
-                <li key={o} className="num rounded border border-line px-2 py-1">
-                  <span className="text-muted">{"ABCDE"[i]}</span> {o}
-                </li>
-              ))}
-            </ol>
-          )}
-          <details className="mt-3 text-sm">
-            <summary className="cursor-pointer text-accent">Show answer</summary>
-            <p className="num mt-2">Answer: {sample.answerText}</p>
-            <p className="mt-1 text-muted">{sample.solution}</p>
-          </details>
-        </div>
-      </section>
+      {config.game && (
+        <section className="mt-8">
+          <h2 className="text-sm font-medium">Scoring</h2>
+          <p className="mt-1 text-sm text-muted">{config.game.scoreNote}</p>
+        </section>
+      )}
+
+      {sample && (
+        <section className="mt-8">
+          <h2 className="text-sm font-medium">Sample question</h2>
+          <div className="mt-2 rounded-lg border border-line bg-surface p-4">
+            <QuestionView question={sample} compact />
+            {sample.options && (
+              <ol className="mt-3 flex flex-wrap gap-2 text-sm">
+                {sample.options.map((o, i) => (
+                  <li key={o} className="num rounded border border-line px-2 py-1">
+                    <span className="text-muted">{"ABCDE"[i]}</span> {o}
+                  </li>
+                ))}
+              </ol>
+            )}
+            <details className="mt-3 text-sm">
+              <summary className="cursor-pointer text-accent">Show answer</summary>
+              <p className="num mt-2">Answer: {sample.answerText}</p>
+              <p className="mt-1 text-muted">{sample.solution}</p>
+            </details>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

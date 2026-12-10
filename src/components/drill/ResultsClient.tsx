@@ -12,6 +12,8 @@ import { PARTIAL_SCORING } from "@/lib/drills/scoring";
 import { fmt, ordinal } from "@/lib/format";
 import { getStore, type RunRecord } from "@/lib/storage";
 import { QuestionView } from "./QuestionView";
+import { fmtPence } from "@/lib/games/logic";
+import { SITE_NAME } from "@/lib/site";
 
 export function ResultsClient({ slug }: { slug: string }) {
   use(browser("Results are read from localStorage."));
@@ -42,7 +44,98 @@ export function ResultsClient({ slug }: { slug: string }) {
         </Link>
       </div>
     );
-  return <Results run={run} slug={slug} />;
+  return config.game ? <GameResults run={run} slug={slug} /> : <Results run={run} slug={slug} />;
+}
+
+function gameScoreText(slug: string, score: number) {
+  const g = getDrill(slug)!.game!;
+  return g.id === "risk-balloons" ? fmtPence(score) : `${fmt(score, 0)} ${g.scoreUnit}`;
+}
+
+function GameResults({ run, slug }: { run: RunRecord; slug: string }) {
+  const config = getDrill(slug)!;
+  const [copied, setCopied] = useState(false);
+  const correct = run.answers.filter((a) => a.outcome === "correct").length;
+  const grid = run.answers.map((a) => (a.outcome === "correct" ? "🟩" : a.outcome === "wrong" ? "🟥" : "⬜")).join("");
+  const share = [
+    `${SITE_NAME} · ${config.title}`,
+    grid,
+    `${gameScoreText(slug, run.score)}${run.points ? ` · ${run.points.points} pts${run.points.estimated ? " (est.)" : ""}` : ""}`,
+  ].join("\n");
+  const again = `/drills/${slug}/play?mode=${run.mode}`;
+
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 py-8">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">{config.title}</h1>
+        <span className={`rounded px-2 py-0.5 text-xs ${run.mode === "ranked" ? "bg-accent-soft text-accent" : "bg-surface-2 text-muted"}`}>
+          {run.mode === "ranked" ? "Ranked" : "Practice"}
+        </span>
+      </div>
+      <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3">
+        <Stat label="Score" value={gameScoreText(slug, run.score)} hint={config.game!.scoreNote} />
+        <Stat label="Trials" value={String(run.answers.length)} hint={`${correct} successful`} />
+        {run.points ? (
+          <Stat
+            label={run.points.estimated ? "Points (estimated)" : "Points"}
+            value={String(run.points.points)}
+            hint={`${ordinal(Math.round(run.points.percentile))} percentile${run.points.estimated ? " vs. estimated baseline" : ""}`}
+          />
+        ) : (
+          <Stat label="Points" value="—" hint="Practice runs don't earn points" />
+        )}
+      </dl>
+      {run.points?.estimated && (
+        <p className="mt-2 text-xs text-muted">Percentiles are estimated from a modelled score distribution until enough real ranked runs exist.</p>
+      )}
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Link href={again} className="rounded-lg bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-strong">
+          Play again
+        </Link>
+      </div>
+      <section aria-labelledby="share-h" className="mt-8">
+        <div className="flex items-center justify-between">
+          <h2 id="share-h" className="text-sm font-medium">
+            Share
+          </h2>
+          <button
+            type="button"
+            onClick={() =>
+              navigator.clipboard.writeText(share).then(
+                () => setCopied(true),
+                () => setCopied(false),
+              )
+            }
+            className="rounded-md border border-line px-3 py-1 text-sm hover:border-accent"
+          >
+            {copied ? "Copied" : "Copy"}
+          </button>
+        </div>
+        <pre className="mt-2 overflow-x-auto rounded-lg border border-line bg-surface p-3 text-sm leading-snug">{share}</pre>
+      </section>
+      <section aria-labelledby="trials-h" className="mt-8">
+        <h2 id="trials-h" className="text-sm font-medium">
+          Trials
+        </h2>
+        {run.answers.length === 0 && <p className="mt-2 text-sm text-muted">No trials completed.</p>}
+        <ol className="mt-2 divide-y divide-line rounded-lg border border-line bg-surface text-sm">
+          {run.answers.map((a, i) => {
+            const tone = a.outcome === "correct" ? "text-good" : a.outcome === "wrong" ? "text-bad" : "text-muted";
+            return (
+              <li key={i} className="flex items-baseline gap-3 px-3 py-2">
+                <span className={`num w-5 shrink-0 font-semibold ${tone}`} aria-label={a.outcome}>
+                  {a.outcome === "correct" ? "✓" : a.outcome === "wrong" ? "✗" : "–"}
+                </span>
+                <span className="num w-7 shrink-0 text-xs text-muted">{i + 1}</span>
+                <span className="num min-w-0 flex-1">{a.response}</span>
+                <span className="num text-xs text-muted">{a.timeMs} ms</span>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    </div>
+  );
 }
 
 function Results({ run, slug }: { run: RunRecord; slug: string }) {

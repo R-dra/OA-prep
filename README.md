@@ -29,6 +29,7 @@ src/
     drill/DrillRunner.tsx      The one generic runner used by every drill
     drill/PlayClient.tsx       Format / mode / difficulty picker, saves runs
     drill/ResultsClient.tsx    Results page (rebuilds questions from the seed)
+    games/                     One component per cognitive game, plus GameRunner
   lib/
     rng.ts                     Seeded RNG (xmur3 + mulberry32)
     drills/types.ts            DrillConfig, Question, formats
@@ -37,9 +38,10 @@ src/
     drills/runnerState.ts      Pure state machine behind the runner
     drills/scoring.ts          +1, +1/−1, negative marking
     drills/points.ts           Percentile → points (0–1000), seeded baseline
+    games/logic.ts             Seeded stimuli and scoring for the cognitive games
     storage/                   ProgressStore interface + localStorage impl
   lib/__tests__/               Vitest tests
-content/                       Hand-written JSON (verbal / situational, later phases)
+content/                       Versioned JSON: Fermi scenarios, logical / verbal / SJT items
 ```
 
 ## How questions work
@@ -77,9 +79,17 @@ Each generator computes the answer with the same code that builds the question. 
 
 Also give it an `about` block (what it tests, where you'll meet it, how to improve) for the drill page.
 
-Answer types supported by the runner: `mcq`, `true-false-cannot-say`, `typed-number`, `range` and `bid-ask`. Scoring rules: `plus-one`, `plus-minus`, `negative-marking`, `interval-ratio`, `market-width` and `log-distance`. A new answer type needs a branch in `grade()` (`src/lib/drills/run.ts`) and an input component in `DrillRunner`.
+Answer types supported by the runner: `mcq`, `true-false-cannot-say`, `typed-number`, `range`, `bid-ask` and `rank`. Scoring rules: `plus-one`, `plus-minus`, `negative-marking`, `interval-ratio`, `market-width`, `log-distance` and `rank-distance`. A new answer type needs a branch in `grade()` (`src/lib/drills/run.ts`) and an input component in `DrillRunner`.
 
-Display kinds for prompts (`question.display`): `text`, `expression`, `sequence`, `table`, `chart`, `orderbook` and `givens`. They are rendered by `QuestionView`.
+Display kinds for prompts (`question.display`): `text`, `expression`, `sequence`, `table`, `chart`, `orderbook`, `givens`, `figures`, `premises`, `passage` and `scenario`. They are rendered by `QuestionView`.
+
+### Hand-written content
+
+Verbal, logical and situational items live in `content/*.json` (each file has a `version` and a `status`). Every item needs an explanation, and content must be original. `src/lib/drills/generators/content.ts` loads the files, deals items in a per-run shuffle so nothing repeats, and turns each into a `Question`. Fermi scenarios (`content/fermi.json`) hold only the wording and factor ranges; the numbers are generated.
+
+### Adding a cognitive game
+
+Put seeded stimulus and scoring functions in `src/lib/games/logic.ts` (with tests), write a component in `src/components/games/` that takes `{ seed, onFinish }` and reports `{ answers, score }`, add it to `GameRunner`, and register it in `registry.ts` with the `game()` helper (set `lowerIsBetter` if a smaller score is better).
 
 ## Storage
 

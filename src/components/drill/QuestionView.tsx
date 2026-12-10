@@ -1,5 +1,6 @@
 import type { Question } from "@/lib/drills/types";
 import { BarChartView, DataTableView, OrderBookView } from "./DataViews";
+import { FigureView } from "./FigureView";
 
 /** Renders a question's prompt. `compact` is used in the results review list. */
 export function QuestionView({ question, compact = false }: { question: Question; compact?: boolean }) {
@@ -53,6 +54,64 @@ export function QuestionView({ question, compact = false }: { question: Question
             ))}
           </ul>
           <p className={`font-medium ${promptCls}`}>{d.question}</p>
+        </div>
+      );
+    case "figures":
+      return (
+        <div>
+          {!compact && <p className="mb-3 text-sm text-muted">{question.prompt}</p>}
+          <ol className="flex flex-wrap items-center gap-2" aria-label="Series">
+            {d.frames.map((f, i) => (
+              <li key={i}>
+                <FigureView figure={f} size={compact ? 56 : 96} />
+              </li>
+            ))}
+            <li aria-label="Next panel" className={`grid place-items-center rounded-md border-2 border-dashed border-accent text-accent ${compact ? "h-16 w-14" : "h-28 w-24"}`}>
+              ?
+            </li>
+          </ol>
+        </div>
+      );
+    case "premises":
+      return (
+        <div className="space-y-3">
+          <ul className={`space-y-1 ${compact ? "text-xs" : "text-base sm:text-lg"}`}>
+            {d.premises.map((p) => (
+              <li key={p} className="border-l-2 border-line pl-3">
+                {p}
+              </li>
+            ))}
+          </ul>
+          <p className={`font-medium ${promptCls}`}>{d.question}</p>
+        </div>
+      );
+    case "passage":
+      return (
+        <div className="space-y-4">
+          {compact ? (
+            <p className="text-xs text-muted">Passage: {d.title}</p>
+          ) : (
+            <article className="rounded-lg border border-line bg-surface p-4 leading-relaxed">
+              <h3 className="mb-1 text-sm font-medium text-muted">{d.title}</h3>
+              <p>{d.text}</p>
+            </article>
+          )}
+          <p className={`font-medium ${promptCls}`}>“{d.statement}”</p>
+        </div>
+      );
+    case "scenario":
+      return (
+        <div className="space-y-3">
+          <p className={promptCls}>{d.scenario}</p>
+          {compact && (
+            <ol className="space-y-0.5 text-xs text-muted">
+              {d.responses.map((r, i) => (
+                <li key={i}>
+                  <span className="font-medium">{"ABCD"[i]}.</span> {r}
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
       );
     default:

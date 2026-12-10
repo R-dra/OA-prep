@@ -1,12 +1,12 @@
 import { parseTyped, fmt } from "../format";
 import { questionRng } from "../rng";
 import type { AnswerRecord, RunRecord } from "../storage/types";
-import { intervalMarks, logMarks, marketMarks, marksFor, PARTIAL_SCORING, type Graded, type Outcome } from "./scoring";
+import { intervalMarks, logMarks, marketMarks, marksFor, PARTIAL_SCORING, rankMarks, type Graded, type Outcome } from "./scoring";
 import type { AnswerType, Question, ResolvedDrill } from "./types";
 import { SITE_NAME } from "../site";
 
 export function questionAt(drill: ResolvedDrill, seed: string, index: number): Question {
-  return drill.config.generator(questionRng(seed, index), drill.difficulty);
+  return drill.config.generator(questionRng(seed, index), drill.difficulty, { variant: drill.variant, seed, index });
 }
 
 /** Separator for two-box answers (range, bid-ask) stored as one string. */
@@ -30,7 +30,7 @@ export function grade(q: Question, drill: Pick<ResolvedDrill, "answerType" | "sc
     case "typed-number": {
       const v = parseTyped(response);
       if (v === null || q.answerValue === undefined) return simple("wrong");
-      if (drill.scoring === "log-distance") return logMarks(v, q.answerValue);
+      if (drill.scoring === "log-distance") return logMarks(v, q.answerValue, q.logFactor);
       return simple(Math.abs(v - q.answerValue) <= (q.tolerance ?? 1e-9) ? "correct" : "wrong");
     }
     case "range": {
@@ -42,6 +42,10 @@ export function grade(q: Question, drill: Pick<ResolvedDrill, "answerType" | "sc
       const pair = parsePair(response);
       if (!pair || q.answerValue === undefined) return simple("wrong");
       return marketMarks(pair[0], pair[1], q.answerValue, q.scoreScale ?? 1);
+    }
+    case "rank": {
+      if (!q.rankKey) return simple("wrong");
+      return rankMarks(response.split(",").map(Number), q.rankKey);
     }
     default:
       throw new Error(`grade: answer type ${drill.answerType} not supported yet`);
@@ -57,6 +61,7 @@ export function describeResponse(q: Question, answerType: AnswerType, response: 
     if (!pair) return response;
     return answerType === "bid-ask" ? `${fmt(pair[0])} @ ${fmt(pair[1])}` : `${fmt(pair[0])} – ${fmt(pair[1])}`;
   }
+  if (answerType === "rank") return response.split(",").map((i) => "ABCD"[Number(i)] ?? "?").join(" > ");
   return response;
 }
 

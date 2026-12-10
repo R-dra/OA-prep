@@ -1,0 +1,1164 @@
+{
+ "version": 1,
+ "description": "Fermi estimation scenarios. Each answer is the product of its factors (power -1 divides), times `constant`. `value` is the model assumption used as the reference answer in 'your assumptions' mode; [min, max] is the range the generator draws from in 'given numbers' mode. Original wording; classic topics.",
+ "scenarios": [
+  {
+   "id": "piano-tuners",
+   "title": "Piano tuners",
+   "question": "How many piano tuners work in a city of 9 million people?",
+   "unit": "piano tuners",
+   "factors": [
+    {
+     "label": "City population",
+     "value": 9000000.0,
+     "min": 3000000.0,
+     "max": 12000000.0
+    },
+    {
+     "label": "People per household",
+     "value": 2.4,
+     "min": 2,
+     "max": 3,
+     "power": -1
+    },
+    {
+     "label": "Households with a piano",
+     "value": 5,
+     "min": 2,
+     "max": 10,
+     "percent": true
+    },
+    {
+     "label": "Tunings per piano per year",
+     "value": 1,
+     "min": 0.5,
+     "max": 2
+    },
+    {
+     "label": "Tunings one tuner does per day",
+     "value": 4,
+     "min": 3,
+     "max": 6,
+     "power": -1
+    },
+    {
+     "label": "Working days per year",
+     "value": 230,
+     "min": 200,
+     "max": 250,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "petrol-stations",
+   "title": "Petrol stations",
+   "question": "How many petrol stations does the UK need?",
+   "unit": "petrol stations",
+   "factors": [
+    {
+     "label": "Cars on the road",
+     "value": 33000000.0,
+     "min": 25000000.0,
+     "max": 40000000.0
+    },
+    {
+     "label": "Kilometres per car per year",
+     "value": 11000,
+     "min": 7000,
+     "max": 15000
+    },
+    {
+     "label": "Fuel use (litres per 100 km)",
+     "value": 6,
+     "min": 4.5,
+     "max": 9
+    },
+    {
+     "label": "Litres one station sells per day",
+     "value": 8000,
+     "min": 4000,
+     "max": 15000,
+     "power": -1
+    },
+    {
+     "label": "Days per year",
+     "value": 365,
+     "min": 365,
+     "max": 365,
+     "power": -1
+    }
+   ],
+   "constant": 0.01,
+   "constantNote": "divide by 100 for litres per km"
+  },
+  {
+   "id": "coffee-cups",
+   "title": "Coffee per day",
+   "question": "How many cups of coffee do UK adults drink in a day?",
+   "unit": "cups",
+   "factors": [
+    {
+     "label": "Adults",
+     "value": 53000000.0,
+     "min": 45000000.0,
+     "max": 55000000.0
+    },
+    {
+     "label": "Adults who drink coffee",
+     "value": 70,
+     "min": 50,
+     "max": 80,
+     "percent": true
+    },
+    {
+     "label": "Cups per coffee drinker per day",
+     "value": 2,
+     "min": 1.2,
+     "max": 3
+    }
+   ]
+  },
+  {
+   "id": "golf-balls-bus",
+   "title": "Golf balls in a bus",
+   "question": "How many golf balls would fit inside a single-decker bus?",
+   "unit": "golf balls",
+   "factors": [
+    {
+     "label": "Interior length (m)",
+     "value": 10,
+     "min": 9,
+     "max": 12
+    },
+    {
+     "label": "Interior width (m)",
+     "value": 2.4,
+     "min": 2.3,
+     "max": 2.5
+    },
+    {
+     "label": "Interior height (m)",
+     "value": 2,
+     "min": 1.9,
+     "max": 2.2
+    },
+    {
+     "label": "Space not taken by seats",
+     "value": 70,
+     "min": 60,
+     "max": 85,
+     "percent": true
+    },
+    {
+     "label": "Packing efficiency",
+     "value": 64,
+     "min": 60,
+     "max": 70,
+     "percent": true
+    },
+    {
+     "label": "Volume of one golf ball (cm³)",
+     "value": 41,
+     "min": 38,
+     "max": 42,
+     "power": -1
+    }
+   ],
+   "constant": 1000000.0,
+   "constantNote": "1 m³ = 1,000,000 cm³"
+  },
+  {
+   "id": "pizzas-week",
+   "title": "Pizzas per week",
+   "question": "How many pizzas does the UK eat in a week?",
+   "unit": "pizzas",
+   "factors": [
+    {
+     "label": "Population",
+     "value": 68000000.0,
+     "min": 60000000.0,
+     "max": 70000000.0
+    },
+    {
+     "label": "People who eat pizza in a given week",
+     "value": 40,
+     "min": 25,
+     "max": 60,
+     "percent": true
+    },
+    {
+     "label": "Pizza meals per eater per week",
+     "value": 1,
+     "min": 1,
+     "max": 2
+    },
+    {
+     "label": "People sharing each pizza",
+     "value": 2,
+     "min": 1.5,
+     "max": 3,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "office-windows",
+   "title": "Office windows",
+   "question": "How many windows does a 40-storey office tower have?",
+   "unit": "windows",
+   "factors": [
+    {
+     "label": "Floors",
+     "value": 40,
+     "min": 30,
+     "max": 50,
+     "integer": true
+    },
+    {
+     "label": "Perimeter of each floor (m)",
+     "value": 160,
+     "min": 120,
+     "max": 200
+    },
+    {
+     "label": "Width of one window (m)",
+     "value": 1.5,
+     "min": 1.2,
+     "max": 2.5,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "text-messages",
+   "title": "Messages per day",
+   "question": "How many messages do UK smartphone users send in a day?",
+   "unit": "messages",
+   "factors": [
+    {
+     "label": "Smartphone users",
+     "value": 55000000.0,
+     "min": 45000000.0,
+     "max": 60000000.0
+    },
+    {
+     "label": "Messages sent per user per day",
+     "value": 40,
+     "min": 20,
+     "max": 80
+    }
+   ]
+  },
+  {
+   "id": "haircuts",
+   "title": "Haircuts per day",
+   "question": "How many haircuts happen in a city of 9 million in a day?",
+   "unit": "haircuts",
+   "factors": [
+    {
+     "label": "Population",
+     "value": 9000000.0,
+     "min": 3000000.0,
+     "max": 12000000.0
+    },
+    {
+     "label": "Haircuts per person per year",
+     "value": 8,
+     "min": 4,
+     "max": 12
+    },
+    {
+     "label": "Days per year",
+     "value": 365,
+     "min": 365,
+     "max": 365,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "phones-sold",
+   "title": "Phones sold",
+   "question": "How many smartphones are sold in the UK each year?",
+   "unit": "phones",
+   "factors": [
+    {
+     "label": "Smartphone users",
+     "value": 55000000.0,
+     "min": 45000000.0,
+     "max": 60000000.0
+    },
+    {
+     "label": "Years between upgrades",
+     "value": 3,
+     "min": 2,
+     "max": 4.5,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "city-water",
+   "title": "Water use",
+   "question": "How much water does a city of 1 million people use each day?",
+   "unit": "litres",
+   "factors": [
+    {
+     "label": "Population",
+     "value": 1000000.0,
+     "min": 500000.0,
+     "max": 2000000.0
+    },
+    {
+     "label": "Litres per person per day",
+     "value": 140,
+     "min": 100,
+     "max": 200
+    }
+   ]
+  },
+  {
+   "id": "company-meetings",
+   "title": "Meetings per week",
+   "question": "How many meetings happen each week at a 5,000-person company?",
+   "unit": "meetings",
+   "factors": [
+    {
+     "label": "Employees",
+     "value": 5000,
+     "min": 3000,
+     "max": 8000,
+     "integer": true
+    },
+    {
+     "label": "Meetings each person attends per week",
+     "value": 10,
+     "min": 5,
+     "max": 15
+    },
+    {
+     "label": "People per meeting",
+     "value": 5,
+     "min": 3,
+     "max": 8,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "walk-the-world",
+   "title": "Walk around the world",
+   "question": "How many days would it take to walk around the equator (ignoring oceans)?",
+   "unit": "days",
+   "factors": [
+    {
+     "label": "Earth's circumference (km)",
+     "value": 40000,
+     "min": 40000,
+     "max": 40000
+    },
+    {
+     "label": "Walking speed (km/h)",
+     "value": 5,
+     "min": 4,
+     "max": 6,
+     "power": -1
+    },
+    {
+     "label": "Hours walked per day",
+     "value": 8,
+     "min": 6,
+     "max": 10,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "ping-pong-court",
+   "title": "Balls in a court",
+   "question": "How many ping-pong balls would fill a squash court?",
+   "unit": "balls",
+   "factors": [
+    {
+     "label": "Court length (m)",
+     "value": 9.75,
+     "min": 9.75,
+     "max": 9.75
+    },
+    {
+     "label": "Court width (m)",
+     "value": 6.4,
+     "min": 6.4,
+     "max": 6.4
+    },
+    {
+     "label": "Court height (m)",
+     "value": 5.6,
+     "min": 5,
+     "max": 6
+    },
+    {
+     "label": "Packing efficiency",
+     "value": 64,
+     "min": 60,
+     "max": 70,
+     "percent": true
+    },
+    {
+     "label": "Volume of one ball (cm³)",
+     "value": 33.5,
+     "min": 30,
+     "max": 36,
+     "power": -1
+    }
+   ],
+   "constant": 1000000.0,
+   "constantNote": "1 m³ = 1,000,000 cm³"
+  },
+  {
+   "id": "house-bricks",
+   "title": "Bricks in a house",
+   "question": "How many bricks are in the outer walls of a detached house?",
+   "unit": "bricks",
+   "factors": [
+    {
+     "label": "Perimeter of the house (m)",
+     "value": 36,
+     "min": 28,
+     "max": 48
+    },
+    {
+     "label": "Wall height (m)",
+     "value": 5,
+     "min": 4.5,
+     "max": 6
+    },
+    {
+     "label": "Wall that is brick (not windows/doors)",
+     "value": 85,
+     "min": 75,
+     "max": 90,
+     "percent": true
+    },
+    {
+     "label": "Bricks per m² of wall",
+     "value": 60,
+     "min": 55,
+     "max": 65
+    }
+   ]
+  },
+  {
+   "id": "rice-servings",
+   "title": "Servings of rice",
+   "question": "How many servings are in a 25 kg sack of rice?",
+   "unit": "servings",
+   "factors": [
+    {
+     "label": "Sack weight (g)",
+     "value": 25000,
+     "min": 10000,
+     "max": 25000
+    },
+    {
+     "label": "Grams of dry rice per serving",
+     "value": 75,
+     "min": 60,
+     "max": 100,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "light-bulbs",
+   "title": "Bulbs failing",
+   "question": "How many light bulbs burn out in the UK every minute?",
+   "unit": "bulbs",
+   "factors": [
+    {
+     "label": "Households",
+     "value": 28000000.0,
+     "min": 25000000.0,
+     "max": 30000000.0
+    },
+    {
+     "label": "Bulbs per household",
+     "value": 25,
+     "min": 15,
+     "max": 35
+    },
+    {
+     "label": "Hours each bulb is on per day",
+     "value": 4,
+     "min": 2,
+     "max": 6
+    },
+    {
+     "label": "Bulb lifetime (hours)",
+     "value": 15000,
+     "min": 8000,
+     "max": 25000,
+     "power": -1
+    },
+    {
+     "label": "Minutes per day",
+     "value": 1440,
+     "min": 1440,
+     "max": 1440,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "car-hours",
+   "title": "Hours to pay for a car",
+   "question": "How many hours of work does it take to pay for a new car?",
+   "unit": "hours",
+   "factors": [
+    {
+     "label": "Car price (£)",
+     "value": 25000,
+     "min": 15000,
+     "max": 40000
+    },
+    {
+     "label": "Take-home pay per hour (£)",
+     "value": 15,
+     "min": 11,
+     "max": 25,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "count-million",
+   "title": "Count to a million",
+   "question": "How many days would it take to count out loud to one million?",
+   "unit": "days",
+   "factors": [
+    {
+     "label": "Numbers to say",
+     "value": 1000000.0,
+     "min": 1000000.0,
+     "max": 1000000.0
+    },
+    {
+     "label": "Average seconds per number",
+     "value": 3,
+     "min": 2.5,
+     "max": 4
+    },
+    {
+     "label": "Hours counting per day",
+     "value": 8,
+     "min": 6,
+     "max": 12,
+     "power": -1
+    },
+    {
+     "label": "Seconds per hour",
+     "value": 3600,
+     "min": 3600,
+     "max": 3600,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "world-blood",
+   "title": "Blood in the world",
+   "question": "How many litres of blood are there in all the people alive today?",
+   "unit": "litres",
+   "factors": [
+    {
+     "label": "World population",
+     "value": 8000000000.0,
+     "min": 8000000000.0,
+     "max": 8200000000.0
+    },
+    {
+     "label": "Litres of blood per person",
+     "value": 4.5,
+     "min": 4,
+     "max": 5.5
+    }
+   ]
+  },
+  {
+   "id": "bookshop-books",
+   "title": "Books in a bookshop",
+   "question": "How many books are on display in a large bookshop?",
+   "unit": "books",
+   "factors": [
+    {
+     "label": "Shelving units",
+     "value": 60,
+     "min": 30,
+     "max": 120,
+     "integer": true
+    },
+    {
+     "label": "Shelves per unit",
+     "value": 6,
+     "min": 5,
+     "max": 7,
+     "integer": true
+    },
+    {
+     "label": "Books per shelf",
+     "value": 35,
+     "min": 25,
+     "max": 45
+    }
+   ]
+  },
+  {
+   "id": "beach-sand",
+   "title": "Sand on a beach",
+   "question": "How many grains of sand are on a 2 km beach?",
+   "unit": "grains",
+   "factors": [
+    {
+     "label": "Beach length (m)",
+     "value": 2000,
+     "min": 1000,
+     "max": 3000
+    },
+    {
+     "label": "Beach width (m)",
+     "value": 50,
+     "min": 30,
+     "max": 80
+    },
+    {
+     "label": "Depth of sand (m)",
+     "value": 2,
+     "min": 1,
+     "max": 3
+    },
+    {
+     "label": "Grains per mm³",
+     "value": 2,
+     "min": 1,
+     "max": 4
+    }
+   ],
+   "constant": 1000000000.0,
+   "constantNote": "1 m³ = 1,000,000,000 mm³"
+  },
+  {
+   "id": "tennis-balls",
+   "title": "Tennis balls at a tournament",
+   "question": "How many tennis balls are used at a two-week tennis tournament?",
+   "unit": "balls",
+   "factors": [
+    {
+     "label": "Matches played",
+     "value": 650,
+     "min": 400,
+     "max": 800,
+     "integer": true
+    },
+    {
+     "label": "Games per match",
+     "value": 35,
+     "min": 25,
+     "max": 40
+    },
+    {
+     "label": "Games between ball changes",
+     "value": 7,
+     "min": 7,
+     "max": 9,
+     "power": -1
+    },
+    {
+     "label": "Balls per change",
+     "value": 6,
+     "min": 6,
+     "max": 6
+    }
+   ]
+  },
+  {
+   "id": "taxis",
+   "title": "Taxis",
+   "question": "How many taxis does a city of 9 million people need?",
+   "unit": "taxis",
+   "factors": [
+    {
+     "label": "Population",
+     "value": 9000000.0,
+     "min": 3000000.0,
+     "max": 12000000.0
+    },
+    {
+     "label": "Taxi trips per person per week",
+     "value": 0.3,
+     "min": 0.1,
+     "max": 0.6
+    },
+    {
+     "label": "Days per week",
+     "value": 7,
+     "min": 7,
+     "max": 7,
+     "power": -1
+    },
+    {
+     "label": "Trips per taxi per day",
+     "value": 25,
+     "min": 15,
+     "max": 35,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "dentists",
+   "title": "Dentists",
+   "question": "How many dentists does the UK need?",
+   "unit": "dentists",
+   "factors": [
+    {
+     "label": "Population",
+     "value": 68000000.0,
+     "min": 60000000.0,
+     "max": 70000000.0
+    },
+    {
+     "label": "Check-ups per person per year",
+     "value": 1.2,
+     "min": 0.8,
+     "max": 2
+    },
+    {
+     "label": "Patients one dentist sees per day",
+     "value": 20,
+     "min": 15,
+     "max": 30,
+     "power": -1
+    },
+    {
+     "label": "Working days per year",
+     "value": 220,
+     "min": 200,
+     "max": 240,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "park-trees",
+   "title": "Trees in a park",
+   "question": "How many trees are in a 140-hectare city park?",
+   "unit": "trees",
+   "factors": [
+    {
+     "label": "Park area (hectares)",
+     "value": 140,
+     "min": 100,
+     "max": 250
+    },
+    {
+     "label": "Share of the park that's wooded",
+     "value": 30,
+     "min": 15,
+     "max": 50,
+     "percent": true
+    },
+    {
+     "label": "Ground area per tree (m²)",
+     "value": 100,
+     "min": 50,
+     "max": 150,
+     "power": -1
+    }
+   ],
+   "constant": 10000,
+   "constantNote": "1 hectare = 10,000 m²"
+  },
+  {
+   "id": "parcels",
+   "title": "Parcels per day",
+   "question": "How many parcels are delivered in the UK on a weekday?",
+   "unit": "parcels",
+   "factors": [
+    {
+     "label": "Households",
+     "value": 28000000.0,
+     "min": 25000000.0,
+     "max": 30000000.0
+    },
+    {
+     "label": "Parcels per household per week",
+     "value": 3,
+     "min": 1.5,
+     "max": 5
+    },
+    {
+     "label": "Delivery days per week",
+     "value": 6,
+     "min": 5,
+     "max": 6,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "heartbeats",
+   "title": "Heartbeats in a lifetime",
+   "question": "How many times does a heart beat in an 80-year life?",
+   "unit": "beats",
+   "factors": [
+    {
+     "label": "Beats per minute",
+     "value": 70,
+     "min": 60,
+     "max": 80
+    },
+    {
+     "label": "Minutes per year",
+     "value": 525600,
+     "min": 525600,
+     "max": 525600
+    },
+    {
+     "label": "Years",
+     "value": 80,
+     "min": 75,
+     "max": 85
+    }
+   ]
+  },
+  {
+   "id": "hairs",
+   "title": "Hairs on a head",
+   "question": "How many hairs are on a typical person's head?",
+   "unit": "hairs",
+   "factors": [
+    {
+     "label": "Scalp area (cm²)",
+     "value": 600,
+     "min": 500,
+     "max": 700
+    },
+    {
+     "label": "Hairs per cm²",
+     "value": 200,
+     "min": 150,
+     "max": 250
+    }
+   ]
+  },
+  {
+   "id": "weddings",
+   "title": "Weddings per day",
+   "question": "How many weddings happen in the UK on an average day?",
+   "unit": "weddings",
+   "factors": [
+    {
+     "label": "Population",
+     "value": 68000000.0,
+     "min": 60000000.0,
+     "max": 70000000.0
+    },
+    {
+     "label": "People who marry at some point",
+     "value": 60,
+     "min": 45,
+     "max": 70,
+     "percent": true
+    },
+    {
+     "label": "Lifespan (years)",
+     "value": 80,
+     "min": 75,
+     "max": 85,
+     "power": -1
+    },
+    {
+     "label": "People per wedding",
+     "value": 2,
+     "min": 2,
+     "max": 2,
+     "power": -1
+    },
+    {
+     "label": "Days per year",
+     "value": 365,
+     "min": 365,
+     "max": 365,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "teachers",
+   "title": "School teachers",
+   "question": "How many school teachers does the UK need?",
+   "unit": "teachers",
+   "factors": [
+    {
+     "label": "Population",
+     "value": 68000000.0,
+     "min": 60000000.0,
+     "max": 70000000.0
+    },
+    {
+     "label": "Share aged 5 to 17",
+     "value": 16,
+     "min": 14,
+     "max": 18,
+     "percent": true
+    },
+    {
+     "label": "Pupils per class",
+     "value": 27,
+     "min": 22,
+     "max": 32,
+     "power": -1
+    },
+    {
+     "label": "Teachers per class",
+     "value": 1.2,
+     "min": 1,
+     "max": 1.5
+    }
+   ]
+  },
+  {
+   "id": "kettles",
+   "title": "Kettles boiled",
+   "question": "How many kettles are boiled in the UK each day?",
+   "unit": "kettle boils",
+   "factors": [
+    {
+     "label": "Households",
+     "value": 28000000.0,
+     "min": 25000000.0,
+     "max": 30000000.0
+    },
+    {
+     "label": "Kettle boils per household per day",
+     "value": 4,
+     "min": 2,
+     "max": 8
+    }
+   ]
+  },
+  {
+   "id": "library-pages",
+   "title": "Pages in a library",
+   "question": "How many pages are there in a university library?",
+   "unit": "pages",
+   "factors": [
+    {
+     "label": "Books",
+     "value": 300000,
+     "min": 100000,
+     "max": 1000000
+    },
+    {
+     "label": "Pages per book",
+     "value": 250,
+     "min": 180,
+     "max": 350
+    }
+   ]
+  },
+  {
+   "id": "marathon-steps",
+   "title": "Steps in a marathon",
+   "question": "How many steps does a runner take in a marathon?",
+   "unit": "steps",
+   "factors": [
+    {
+     "label": "Distance (m)",
+     "value": 42195,
+     "min": 42195,
+     "max": 42195
+    },
+    {
+     "label": "Stride length (m)",
+     "value": 1.2,
+     "min": 1,
+     "max": 1.4,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "airport-flights",
+   "title": "Flights per day",
+   "question": "How many flights leave a hub airport that handles 80 million passengers a year?",
+   "unit": "departing flights",
+   "factors": [
+    {
+     "label": "Passengers per year (arriving + departing)",
+     "value": 80000000.0,
+     "min": 40000000.0,
+     "max": 80000000.0
+    },
+    {
+     "label": "Passengers per flight",
+     "value": 180,
+     "min": 140,
+     "max": 220,
+     "power": -1
+    },
+    {
+     "label": "Days per year",
+     "value": 365,
+     "min": 365,
+     "max": 365,
+     "power": -1
+    },
+    {
+     "label": "Share that are departures",
+     "value": 50,
+     "min": 50,
+     "max": 50,
+     "percent": true
+    }
+   ]
+  },
+  {
+   "id": "sweets-jar",
+   "title": "Sweets in a jar",
+   "question": "How many small round sweets fit in a 1-litre jar?",
+   "unit": "sweets",
+   "factors": [
+    {
+     "label": "Jar volume (cm³)",
+     "value": 1000,
+     "min": 500,
+     "max": 2000
+    },
+    {
+     "label": "Packing efficiency",
+     "value": 65,
+     "min": 60,
+     "max": 70,
+     "percent": true
+    },
+    {
+     "label": "Volume of one sweet (cm³)",
+     "value": 0.6,
+     "min": 0.4,
+     "max": 1,
+     "power": -1
+    }
+   ]
+  },
+  {
+   "id": "work-emails",
+   "title": "Work emails",
+   "question": "How many emails do staff at a 5,000-person company send each day?",
+   "unit": "emails",
+   "factors": [
+    {
+     "label": "Employees",
+     "value": 5000,
+     "min": 3000,
+     "max": 8000,
+     "integer": true
+    },
+    {
+     "label": "Emails each person sends per day",
+     "value": 40,
+     "min": 20,
+     "max": 60
+    }
+   ]
+  },
+  {
+   "id": "umbrellas",
+   "title": "Umbrellas",
+   "question": "How many umbrellas are bought in the UK each year?",
+   "unit": "umbrellas",
+   "factors": [
+    {
+     "label": "Population",
+     "value": 68000000.0,
+     "min": 60000000.0,
+     "max": 70000000.0
+    },
+    {
+     "label": "Umbrellas bought per person per year",
+     "value": 0.4,
+     "min": 0.2,
+     "max": 0.7
+    }
+   ]
+  },
+  {
+   "id": "motorway",
+   "title": "Motorway traffic",
+   "question": "How many vehicles cross a busy eight-lane motorway bridge in a day?",
+   "unit": "vehicles",
+   "factors": [
+    {
+     "label": "Lanes (both directions)",
+     "value": 8,
+     "min": 6,
+     "max": 10,
+     "integer": true
+    },
+    {
+     "label": "Vehicles per lane per hour (daily average)",
+     "value": 1200,
+     "min": 800,
+     "max": 1600
+    },
+    {
+     "label": "Hours per day",
+     "value": 24,
+     "min": 24,
+     "max": 24
+    }
+   ]
+  },
+  {
+   "id": "shoes",
+   "title": "Shoes bought",
+   "question": "How many pairs of shoes are bought in the UK each year?",
+   "unit": "pairs",
+   "factors": [
+    {
+     "label": "Population",
+     "value": 68000000.0,
+     "min": 60000000.0,
+     "max": 70000000.0
+    },
+    {
+     "label": "Pairs bought per person per year",
+     "value": 3.5,
+     "min": 2,
+     "max": 5
+    }
+   ]
+  },
+  {
+   "id": "calories",
+   "title": "Calories eaten",
+   "question": "How many calories does the UK eat in a day?",
+   "unit": "kcal",
+   "factors": [
+    {
+     "label": "Population",
+     "value": 68000000.0,
+     "min": 60000000.0,
+     "max": 70000000.0
+    },
+    {
+     "label": "Calories per person per day",
+     "value": 2200,
+     "min": 1800,
+     "max": 2600
+    }
+   ]
+  }
+ ]
+}

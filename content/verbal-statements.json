@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "status": "sample",
+  "description": "Verbal Statements: an original passage and a statement to judge True, False or Cannot say, using only the passage.",
+  "passages": [
+    {
+      "id": "vp-ferry",
+      "title": "Ferry pricing",
+      "text": "Harbourline, a regional ferry operator, introduced dynamic pricing on its busiest route last spring. Fares now rise as sailings fill up, and the cheapest tickets are released up to twelve weeks ahead. In the first six months, average revenue per passenger rose by 9%, while the number of passengers fell slightly. The company says the drop reflects travellers moving to quieter off-peak sailings rather than switching to competitors, although it has not published figures by sailing time. Harbourline plans to extend the scheme to two further routes next year, subject to approval from the port authority."
+    },
+    {
+      "id": "vp-offices",
+      "title": "Office insulation rules",
+      "text": "Most of the city's office buildings were built before 1990 and fail current insulation standards. From 2028, landlords will not be allowed to sign new leases on buildings rated below band C. Upgrading a typical older building to band C costs between £80 and £140 per square metre. Grants cover up to a quarter of the cost for buildings under 2,000 square metres; larger buildings are not eligible."
+    }
+  ],
+  "items": [
+    {
+      "id": "vs-001",
+      "passage": "vp-ferry",
+      "statement": "Average revenue per passenger on the route was higher in the six months after the change.",
+      "answer": "True",
+      "explanation": "The passage says average revenue per passenger rose by 9% in the first six months."
+    },
+    {
+      "id": "vs-002",
+      "passage": "vp-ferry",
+      "statement": "Some passengers switched to rival ferry companies after the change.",
+      "answer": "Cannot say",
+      "explanation": "The company claims they moved to off-peak sailings, but it hasn't published the figures. The passage neither confirms nor rules out switching."
+    },
+    {
+      "id": "vs-003",
+      "passage": "vp-ferry",
+      "statement": "Harbourline will use dynamic pricing on two more routes next year.",
+      "answer": "Cannot say",
+      "explanation": "It plans to, subject to the port authority's approval. A plan that depends on approval isn't a certainty."
+    },
+    {
+      "id": "vs-004",
+      "passage": "vp-offices",
+      "statement": "The landlord of a 5,000 square metre office building can get a grant towards upgrading it.",
+      "answer": "False",
+      "explanation": "Grants only apply to buildings under 2,000 square metres; larger buildings are not eligible."
+    },
+    {
+      "id": "vs-005",
+      "passage": "vp-offices",
+      "statement": "From 2028, every office building in the city must be rated band C or above.",
+      "answer": "False",
+      "explanation": "The rule only stops new leases on buildings below band C. Buildings can still be rated lower, so 'must be' contradicts the passage."
+    }
+  ]
+}
