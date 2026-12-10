@@ -34,3 +34,7 @@ Places where the spec was open and I picked the simplest reasonable option. Each
 25. **"Where you'll meet it" copy** is generic ("trading-firm assessments", "graduate numerical tests from the major providers") and names no firms, so it doesn't invent mappings. Firm-specific data waits for `firms.json` in Phase 4.
 26. **Chart colours** use a validated colour-blind-safe categorical order (separate from the teal accent), with light and dark steps.
 27. **Bigger runs.** Records now store marks per answer (fractional for partial-credit drills). Older Phase 1 records without marks fall back to the scoring rule.
+
+## Deployment
+
+- **Vercel Analytics** (Rudra, 2026-12-10). The site is deployed on Vercel. `@vercel/analytics` is the one dependency added beyond the stack, at Rudra's request. `<Analytics />` sits in the root layout and counts page views on the deployed site only. Locally its script returns a 404, which is expected.
