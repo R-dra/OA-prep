@@ -16,21 +16,19 @@ function diceEV(n: number, f: (r: number[]) => number): number {
 describe("Make a Market generator", () => {
   for (const d of DIFFICULTIES) {
     const qs = sample(makeAMarketGenerator, d);
-    it(`${d}: the hidden value is recomputed from the draws and lies in range`, () => {
+    it(`${d}: the scored value is the fair value and lies in range`, () => {
       for (const q of qs) {
         const m = q.meta as MarketMeta;
-        const sum = m.draws.reduce((a, b) => a + b, 0);
-        const truth = m.kind === "dice-max" ? Math.max(...m.draws) : m.kind === "dice-product" ? m.draws[0] * m.draws[1] : sum;
-        expect(q.answerValue).toBe(truth);
-        expect(truth).toBeGreaterThanOrEqual(m.min);
-        expect(truth).toBeLessThanOrEqual(m.max);
+        expect(q.answerValue).toBe(m.ev);
+        expect(m.ev).toBeGreaterThanOrEqual(m.min);
+        expect(m.ev).toBeLessThanOrEqual(m.max);
         expect(q.scoreScale).toBe(m.max - m.min);
       }
     });
     it(`${d}: fair values match enumeration`, () => {
       for (const q of qs) {
         const m = q.meta as MarketMeta;
-        const n = m.draws.length;
+        const n = m.n;
         if (m.kind === "dice-sum") expect(m.ev).toBeCloseTo(diceEV(n, (r) => r.reduce((a, b) => a + b, 0)), 9);
         if (m.kind === "dice-max") expect(m.ev).toBeCloseTo(diceEV(n, (r) => Math.max(...r)), 9);
         if (m.kind === "dice-product") expect(m.ev).toBeCloseTo(diceEV(2, (r) => r[0] * r[1]), 9);
@@ -44,8 +42,8 @@ describe("Make a Market generator", () => {
       for (const q of qs) {
         const m = q.meta as MarketMeta;
         expect(L.kinds).toContain(m.kind);
-        if (m.kind.startsWith("dice") && m.kind !== "dice-product") expect(m.draws.length).toBeLessThanOrEqual(L.maxDice);
-        if (m.kind === "card-sum") expect(m.draws.length).toBeLessThanOrEqual(L.maxCards);
+        if (m.kind.startsWith("dice") && m.kind !== "dice-product") expect(m.n).toBeLessThanOrEqual(L.maxDice);
+        if (m.kind === "card-sum") expect(m.n).toBeLessThanOrEqual(L.maxCards);
       }
     });
   }
