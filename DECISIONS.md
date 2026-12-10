@@ -4,7 +4,7 @@ Places where the spec was open and I picked the simplest reasonable option. Each
 
 ## Phase 1
 
-1. **Site name.** `[SITE NAME]` wasn't filled in, so the site uses the placeholder "OA Practice". It is defined once in `src/lib/site.ts`.
+1. **Site name.** The working name is "simplyrb" (chosen by Rudra on 2026-12-10). It is defined once in `src/lib/site.ts`.
 2. **Accent colour.** Deep teal (`#0b7a72` light, `#34c3b5` dark). Defined as CSS variables in `src/app/globals.css`.
 3. **Mental Maths answer type.** The exam formats (80 in 8, 50 in 5, 60 in 6) are multiple choice with 5 options. The free timed modes (30/60/120/300 s) are typed. Every Mental Maths question still carries mistake-based options, so either format can switch.
 4. **Format difficulties.** 80 in 8 and 50 in 5 use medium questions; 60 in 6 uses hard ones so the three formats feel different. Free modes default to medium and can be changed in Practice.

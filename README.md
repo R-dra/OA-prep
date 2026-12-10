@@ -1,4 +1,4 @@
-# OA Practice (placeholder name)
+# simplyrb
 
 Timed practice for the online assessments (OAs) that banks, trading firms and consultancies send to internship and graduate applicants.
 
@@ -81,4 +81,4 @@ All persistence goes through `ProgressStore` (`src/lib/storage/types.ts`). The l
 
 ## Renaming the site
 
-The name is a placeholder. Change `SITE_NAME` in `src/lib/site.ts`.
+The working name is "simplyrb". To change it, edit `SITE_NAME` in `src/lib/site.ts`.
