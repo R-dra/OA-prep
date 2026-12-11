@@ -1,4 +1,5 @@
-import type { BookLevel, DataTable } from "@/lib/drills/types";
+import type { DataTable } from "@/lib/drills/types";
+import { bundleLabel, type BoardCard } from "@/lib/drills/generators/orderbooks";
 
 export function DataTableView({ table, compact = false }: { table: DataTable; compact?: boolean }) {
   return (
@@ -100,28 +101,18 @@ export function BarChartView({ table }: { table: DataTable }) {
   );
 }
 
-export function OrderBookView({ bids, asks, compact = false }: { bids: BookLevel[]; asks: BookLevel[]; compact?: boolean }) {
-  const rows = Math.max(bids.length, asks.length);
+/** Read-only board of Buy / Sell cards (review list, drill page sample). */
+export function BoardView({ cards, compact = false }: { cards: BoardCard[]; compact?: boolean }) {
   return (
-    <table className={`num w-full max-w-md border-collapse ${compact ? "text-xs" : "text-sm sm:text-base"}`} aria-label="Order book">
-      <thead>
-        <tr className="border-b border-line text-xs text-muted">
-          <th scope="col" className="py-1 text-right font-normal">Bid size</th>
-          <th scope="col" className="py-1 pr-3 text-right font-normal">Bid</th>
-          <th scope="col" className="py-1 pl-3 text-left font-normal">Ask</th>
-          <th scope="col" className="py-1 text-left font-normal">Ask size</th>
-        </tr>
-      </thead>
-      <tbody>
-        {Array.from({ length: rows }, (_, i) => (
-          <tr key={i} className="border-b border-line last:border-0">
-            <td className="py-1 text-right text-muted">{bids[i]?.size.toLocaleString("en-GB")}</td>
-            <td className="py-1 pr-3 text-right font-medium text-good">{bids[i]?.price.toFixed(2)}</td>
-            <td className="py-1 pl-3 text-left font-medium text-bad">{asks[i]?.price.toFixed(2)}</td>
-            <td className="py-1 text-left text-muted">{asks[i]?.size.toLocaleString("en-GB")}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <ul className={`grid gap-2 sm:grid-cols-2 ${compact ? "text-xs" : "text-sm"}`} aria-label="Board">
+      {cards.map((c, i) => (
+        <li key={i} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface-2 px-3 py-2">
+          <span className="font-medium">{bundleLabel(c.items)}</span>
+          <span className="num shrink-0 text-muted">
+            Buy <span className="text-fg">{c.buy}</span> · Sell <span className="text-fg">{c.sell}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

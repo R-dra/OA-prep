@@ -92,3 +92,18 @@ describe("typed suffixes", () => {
     expect(parseTyped("£1,200")).toBe(1200);
   });
 });
+
+describe("arbitrage board drafts", () => {
+  it("counts finds on the board in progress when the clock runs out", async () => {
+    const { encodeBoardResponse } = await import("../drills/generators/orderbooks");
+    const ob = resolveDrill(getDrill("orderbooks")!, "standard");
+    let s = initRunner({ drill: ob, seed: "draft", mode: "practice", instantFeedback: false, startedAt: 0 });
+    const q = questionAt(ob, "draft", 0);
+    const arbs = (q.meta as { plantTrades: number[][] }).plantTrades;
+    s = runnerReducer(s, { type: "draft", response: encodeBoardResponse({ found: arbs.slice(0, 1), wrong: 0 }) });
+    s = runnerReducer(s, { type: "tick", now: ob.timing.seconds * 1000 + 1 });
+    expect(s.status).toBe("done");
+    expect(s.answers).toHaveLength(1);
+    expect(s.answers[0].marks).toBe(arbs.length ? 1 : 0);
+  });
+});

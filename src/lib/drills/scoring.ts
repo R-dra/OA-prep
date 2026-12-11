@@ -6,7 +6,7 @@ export type Graded = { outcome: Outcome; marks: number };
 export const NEGATIVE_MARKING_PENALTY = 0.25;
 
 /** Rules that give partial credit per question (0–1) instead of right/wrong marks. */
-export const PARTIAL_SCORING: readonly ScoringRule[] = ["interval-ratio", "market-width", "log-distance", "rank-distance"];
+export const PARTIAL_SCORING: readonly ScoringRule[] = ["interval-ratio", "market-width", "log-distance", "rank-distance", "arb-found"];
 
 /** Marks for a right/wrong/skipped answer under the simple rules. */
 export function marksFor(rule: ScoringRule, outcome: Outcome): number {

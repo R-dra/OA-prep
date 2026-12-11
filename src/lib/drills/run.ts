@@ -4,6 +4,7 @@ import type { AnswerRecord, RunRecord } from "../storage/types";
 import { intervalMarks, logMarks, marketMarks, marksFor, PARTIAL_SCORING, rankMarks, type Graded, type Outcome } from "./scoring";
 import type { AnswerType, Question, ResolvedDrill } from "./types";
 import { SITE_NAME } from "../site";
+import { decodeBoardResponse, scoreBoard, type BoardMeta } from "./generators/orderbooks";
 
 export function questionAt(drill: ResolvedDrill, seed: string, index: number): Question {
   return drill.config.generator(questionRng(seed, index), drill.difficulty, { variant: drill.variant, seed, index });
@@ -47,6 +48,13 @@ export function grade(q: Question, drill: Pick<ResolvedDrill, "answerType" | "sc
       if (!q.rankKey) return simple("wrong");
       return rankMarks(response.split(",").map(Number), q.rankKey);
     }
+    case "arb-board": {
+      const r = decodeBoardResponse(response);
+      const m = q.meta as BoardMeta | undefined;
+      if (!r || !m) return simple("wrong");
+      const s = scoreBoard(m, r);
+      return { outcome: s.outcome, marks: s.marks };
+    }
     default:
       throw new Error(`grade: answer type ${drill.answerType} not supported yet`);
   }
@@ -60,6 +68,13 @@ export function describeResponse(q: Question, answerType: AnswerType, response: 
     const pair = parsePair(response);
     if (!pair) return response;
     return answerType === "bid-ask" ? `${fmt(pair[0])} @ ${fmt(pair[1])}` : `${fmt(pair[0])} – ${fmt(pair[1])}`;
+  }
+  if (answerType === "arb-board") {
+    const r = decodeBoardResponse(response);
+    const m = q.meta as BoardMeta | undefined;
+    if (!r || !m) return response;
+    const s = scoreBoard(m, r);
+    return `${s.valid} found${s.wrong ? `, ${s.wrong} wrong` : ""}`;
   }
   if (answerType === "rank") return response.split(",").map((i) => "ABCD"[Number(i)] ?? "?").join(" > ");
   return response;
@@ -99,7 +114,8 @@ const EMOJI: Record<Outcome | "unanswered", string> = {
 /** Wordle-style results grid, 10 squares per row. */
 export function shareText(run: RunRecord, drillTitle: string, totalQuestions?: number): string {
   const s = runStats(run.answers);
-  const partial = PARTIAL_SCORING.includes(run.scoring);
+  // Arbitrage boards score per find, not 0–1, so their squares just show the outcome.
+  const partial = PARTIAL_SCORING.includes(run.scoring) && run.scoring !== "arb-found";
   const cells = run.answers.map((a) => {
     if (!partial || a.outcome !== "correct") return EMOJI[a.outcome];
     const m = a.marks ?? 1;

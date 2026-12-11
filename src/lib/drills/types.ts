@@ -47,7 +47,8 @@ export type AnswerType =
   | "true-false-cannot-say"
   | "range"
   | "rank"
-  | "bid-ask";
+  | "bid-ask"
+  | "arb-board";
 
 export type ScoringRule =
   | "plus-one"
@@ -56,7 +57,8 @@ export type ScoringRule =
   | "interval-ratio"
   | "rank-distance"
   | "market-width"
-  | "log-distance";
+  | "log-distance"
+  | "arb-found";
 
 export type Timing = { mode: "total" | "per-question"; seconds: number };
 
@@ -67,7 +69,8 @@ export type QuestionDisplay =
   | { kind: "sequence"; terms: (number | null)[] }
   | { kind: "table"; table: DataTable }
   | { kind: "chart"; table: DataTable }
-  | { kind: "orderbook"; bids: BookLevel[]; asks: BookLevel[] }
+  /** Orderbooks: cards with Buy and Sell prices; the player finds the arbitrages. */
+  | { kind: "board"; cards: import("./generators/orderbooks").BoardCard[] }
   | { kind: "givens"; lines: string[]; question: string }
   /** Figure series: frames are figure objects; options are their JSON keys. */
   | { kind: "figures"; frames: import("./generators/figureSeries").Figure[] }
@@ -86,9 +89,6 @@ export type DataTable = {
   cols: string[];
   values: number[][];
 };
-
-/** One price level of an order book. */
-export type BookLevel = { price: number; size: number };
 
 export type Question = {
   prompt: string;

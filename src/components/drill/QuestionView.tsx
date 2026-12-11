@@ -1,5 +1,5 @@
 import type { Question } from "@/lib/drills/types";
-import { BarChartView, DataTableView, OrderBookView } from "./DataViews";
+import { BarChartView, BoardView, DataTableView } from "./DataViews";
 import { FigureView } from "./FigureView";
 
 /** Renders a question's prompt. `compact` is used in the results review list. */
@@ -36,10 +36,10 @@ export function QuestionView({ question, compact = false }: { question: Question
           <p className={promptCls}>{question.prompt}</p>
         </div>
       );
-    case "orderbook":
+    case "board":
       return (
         <div className="space-y-4">
-          <OrderBookView bids={d.bids} asks={d.asks} compact={compact} />
+          <BoardView cards={d.cards} compact={compact} />
           <p className={promptCls}>{question.prompt}</p>
         </div>
       );
