@@ -9,24 +9,31 @@ export type SequenceRule =
   | { rule: "interleaved"; a0: number; da: number; b0: number; db: number }
   | { rule: "squares"; shift: number; offset: number }
   | { rule: "cubes"; shift: number; offset: number }
-  | { rule: "fibonacci"; t0: number; t1: number }
+  /**
+   * Fibonacci-style: each term = p·(previous) + q·(two back) + r·(three back) + c.
+   * Classic Fibonacci is p = q = 1. `seeds` are the first terms (2, or 3 when r ≠ 0).
+   */
+  | { rule: "recurrence"; kind: RecurrenceKind; seeds: number[]; p: number; q: number; r: number; c: number }
   | { rule: "alt-ops"; start: number; add: number; times: number };
 
 export type RuleName = SequenceRule["rule"];
+export type RecurrenceKind = "fibonacci" | "fibonacci-plus" | "weighted" | "tribonacci";
 
 export const SEQUENCE_LIMITS: Record<
   Difficulty,
-  { rules: RuleName[]; length: number; maxAbs: number; missingMiddleChance: number }
+  { rules: RuleName[]; recurrences: RecurrenceKind[]; length: number; maxAbs: number; missingMiddleChance: number }
 > = {
-  easy: { rules: ["arithmetic", "geometric"], length: 6, maxAbs: 300, missingMiddleChance: 0 },
+  easy: { rules: ["arithmetic", "geometric", "recurrence"], recurrences: ["fibonacci"], length: 6, maxAbs: 300, missingMiddleChance: 0 },
   medium: {
-    rules: ["arithmetic", "geometric", "quadratic", "interleaved", "squares"],
+    rules: ["arithmetic", "geometric", "quadratic", "interleaved", "squares", "recurrence"],
+    recurrences: ["fibonacci", "fibonacci-plus", "weighted"],
     length: 6,
     maxAbs: 1000,
     missingMiddleChance: 0.3,
   },
   hard: {
-    rules: ["quadratic", "interleaved", "squares", "cubes", "fibonacci", "alt-ops", "geometric"],
+    rules: ["quadratic", "interleaved", "squares", "cubes", "recurrence", "recurrence", "alt-ops", "geometric"],
+    recurrences: ["fibonacci-plus", "weighted", "tribonacci"],
     length: 7,
     maxAbs: 5000,
     missingMiddleChance: 0.5,
@@ -56,8 +63,8 @@ export function buildTerms(r: SequenceRule, length: number): number[] {
       case "cubes":
         t.push((i + r.shift) * (i + r.shift) * (i + r.shift) + r.offset);
         break;
-      case "fibonacci":
-        t.push(i === 0 ? r.t0 : i === 1 ? r.t1 : t[i - 1] + t[i - 2]);
+      case "recurrence":
+        t.push(i < r.seeds.length ? r.seeds[i] : r.p * t[i - 1] + r.q * t[i - 2] + (r.r ? r.r * t[i - 3] : 0) + r.c);
         break;
       case "alt-ops":
         t.push(i === 0 ? r.start : i % 2 === 1 ? t[i - 1] + r.add : t[i - 1] * r.times);
@@ -71,6 +78,31 @@ const nonZero = (rng: RNG, lo: number, hi: number) => {
   const v = rng.int(lo, hi);
   return rng.chance(0.5) ? v : -v;
 };
+
+/** Weightings for the "weighted" variant: e.g. previous + 2 × the one before. */
+export const WEIGHTS: [number, number][] = [
+  [1, 2],
+  [2, 1],
+  [1, 3],
+  [3, 1],
+  [2, 2],
+];
+
+function randomRecurrence(rng: RNG, kind: RecurrenceKind): SequenceRule {
+  const two = () => [rng.int(1, 9), rng.int(1, 12)];
+  switch (kind) {
+    case "fibonacci":
+      return { rule: "recurrence", kind, seeds: two(), p: 1, q: 1, r: 0, c: 0 };
+    case "fibonacci-plus":
+      return { rule: "recurrence", kind, seeds: two(), p: 1, q: 1, r: 0, c: nonZero(rng, 1, 5) };
+    case "weighted": {
+      const [p, q] = rng.pick(WEIGHTS);
+      return { rule: "recurrence", kind, seeds: [rng.int(1, 6), rng.int(1, 8)], p, q, r: 0, c: 0 };
+    }
+    case "tribonacci":
+      return { rule: "recurrence", kind, seeds: [rng.int(0, 4), rng.int(1, 5), rng.int(1, 6)], p: 1, q: 1, r: 1, c: 0 };
+  }
+}
 
 function randomRule(rng: RNG, name: RuleName, d: Difficulty): SequenceRule {
   switch (name) {
@@ -90,8 +122,8 @@ function randomRule(rng: RNG, name: RuleName, d: Difficulty): SequenceRule {
       return { rule: name, shift: rng.int(1, 8), offset: rng.int(-5, 5) };
     case "cubes":
       return { rule: name, shift: rng.int(1, 4), offset: rng.int(-3, 3) };
-    case "fibonacci":
-      return { rule: name, t0: rng.int(1, 9), t1: rng.int(2, 12) };
+    case "recurrence":
+      return randomRecurrence(rng, rng.pick(SEQUENCE_LIMITS[d].recurrences));
     case "alt-ops":
       return { rule: name, start: rng.int(1, 9), add: rng.int(1, 6), times: rng.int(2, 3) };
   }
@@ -104,9 +136,18 @@ const SKILL: Record<RuleName, SkillTag> = {
   interleaved: "sequences-composite",
   squares: "sequences-composite",
   cubes: "sequences-composite",
-  fibonacci: "sequences-composite",
+  recurrence: "sequences-composite",
   "alt-ops": "sequences-composite",
 };
+
+const times = (k: number, what: string) => (k === 1 ? what : `${k} × ${what}`);
+
+export function describeRecurrence(r: Extract<SequenceRule, { rule: "recurrence" }>): string {
+  if (r.r) return "Each term is the sum of the three before it.";
+  const base = r.p === 1 && r.q === 1 ? "the sum of the two before it" : `${times(r.p, "the previous term")} + ${times(r.q, "the one before that")}`;
+  const plus = r.c ? `, ${r.c > 0 ? "plus" : "minus"} ${Math.abs(r.c)}` : "";
+  return `Each term is ${base}${plus}.`;
+}
 
 function describe(r: SequenceRule): string {
   switch (r.rule) {
@@ -122,8 +163,8 @@ function describe(r: SequenceRule): string {
       return `Square numbers from ${r.shift}² onwards, ${r.offset >= 0 ? "plus" : "minus"} ${Math.abs(r.offset)}.`;
     case "cubes":
       return `Cube numbers from ${r.shift}³ onwards, ${r.offset >= 0 ? "plus" : "minus"} ${Math.abs(r.offset)}.`;
-    case "fibonacci":
-      return "Each term is the sum of the two before it.";
+    case "recurrence":
+      return describeRecurrence(r);
     case "alt-ops":
       return `Alternate: add ${r.add}, then multiply by ${r.times}.`;
   }
@@ -162,6 +203,14 @@ export const numberSequencesGenerator: Generator = (rng, difficulty) => {
       ans + 1,
       ans - 1,
     );
+    if (rule.rule === "recurrence") {
+      candidates.push(
+        rule.q * p1 + rule.p * p2 + rule.c, // swaps the weights
+        p1 + p2 + p3, // adds three terms instead of two
+        2 * p1, // doubles the last term
+      );
+      if (rule.c) candidates.push(ans - rule.c); // forgets the constant
+    }
   } else {
     const before = terms[missingIndex - 1];
     const after = terms[missingIndex + 1];

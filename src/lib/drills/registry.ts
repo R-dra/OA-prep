@@ -102,14 +102,15 @@ export const DRILLS: DrillConfig[] = [
   {
     slug: "number-sequences",
     title: "Number Sequences",
-    summary: "Find the missing term: arithmetic, geometric and mixed rules.",
+    summary: "Find the missing term: arithmetic, geometric, Fibonacci-style and mixed rules.",
     about: {
-      tests: "Spotting the rule behind a number series: constant gaps, ratios, changing gaps, interleaved series, squares and cubes, and alternating operations.",
+      tests: "Spotting the rule behind a number series: constant gaps, ratios, changing gaps, interleaved series, squares and cubes, alternating operations, and Fibonacci-style rules (sum of the last two, weighted versions like previous + 2 × the one before, plus a constant, or the sum of the last three).",
       whereYoullMeetIt: "Number series appear in trading-firm aptitude tests and in some general cognitive tests used by banks and professional-services firms.",
       howToImprove: [
         "Write the gaps under the terms. If the gaps aren't constant, write the gaps of the gaps.",
         "If the numbers grow fast, try ratios or squares and cubes.",
         "If they zig-zag, check odd and even positions separately.",
+        "If gaps don't help, add the last two terms and compare with the next. If it's close but off, try a constant or a 2× weight.",
         "Under negative marking, skip after about 30 seconds if no rule has appeared.",
       ],
     },
