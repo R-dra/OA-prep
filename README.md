@@ -79,9 +79,9 @@ Each generator computes the answer with the same code that builds the question. 
 
 Also give it an `about` block (what it tests, where you'll meet it, how to improve) for the drill page.
 
-Answer types supported by the runner: `mcq`, `true-false-cannot-say`, `typed-number`, `range`, `bid-ask` and `rank`. Scoring rules: `plus-one`, `plus-minus`, `negative-marking`, `interval-ratio`, `market-width`, `log-distance` and `rank-distance`. A new answer type needs a branch in `grade()` (`src/lib/drills/run.ts`) and an input component in `DrillRunner`.
+Answer types supported by the runner: `mcq`, `true-false-cannot-say`, `typed-number`, `range`, `bid-ask`, `rank` and `arb-board`. Scoring rules: `plus-one`, `plus-minus`, `negative-marking`, `interval-ratio`, `market-width`, `log-distance`, `rank-distance` and `arb-found`. A new answer type needs a branch in `grade()` (`src/lib/drills/run.ts`) and an input component in `DrillRunner`.
 
-Display kinds for prompts (`question.display`): `text`, `expression`, `sequence`, `table`, `chart`, `orderbook`, `givens`, `figures`, `premises`, `passage` and `scenario`. They are rendered by `QuestionView`.
+Display kinds for prompts (`question.display`): `text`, `expression`, `sequence`, `table`, `chart`, `board`, `givens`, `figures`, `premises`, `passage` and `scenario`. They are rendered by `QuestionView`.
 
 ### Hand-written content
 

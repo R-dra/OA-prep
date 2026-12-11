@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { questionAt, describeResponse, PAIR_SEP } from "@/lib/drills/run";
 import { parseTyped } from "@/lib/format";
 import { PARTIAL_SCORING } from "@/lib/drills/scoring";
@@ -11,6 +11,7 @@ import { QuestionView } from "./QuestionView";
 import { FigureView, describeFigure } from "./FigureView";
 import { parseFigure } from "@/lib/drills/generators/figureSeries";
 import { Timer } from "./Timer";
+import { ArbBoard } from "./ArbBoard";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 const TICK_MS = 100;
@@ -32,6 +33,8 @@ export function DrillRunner({ drill, seed, mode, instantFeedback, startedAt, onF
   const isMcq = drill.answerType === "mcq" || drill.answerType === "true-false-cannot-say";
   const isPair = drill.answerType === "range" || drill.answerType === "bid-ask";
   const running = state.status === "running";
+  const isBoard = drill.answerType === "arb-board";
+  const onDraft = useCallback((response: string) => dispatch({ type: "draft", response }), []);
 
   // Clock.
   useEffect(() => {
@@ -73,14 +76,14 @@ export function DrillRunner({ drill, seed, mode, instantFeedback, startedAt, onF
           return;
         }
       }
-      if (e.key === "s" || e.key === "S") {
+      if (!isBoard && (e.key === "s" || e.key === "S")) {
         e.preventDefault();
         dispatch({ type: "answer", response: null, now });
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [running, state.feedback, isMcq, question, drill.answerType]);
+  }, [running, state.feedback, isMcq, isBoard, question, drill.answerType]);
 
   const count = drill.questionCount;
   const timerLabel = drill.timing.mode === "total" ? "Time remaining" : "Time remaining for this question";
@@ -95,7 +98,9 @@ export function DrillRunner({ drill, seed, mode, instantFeedback, startedAt, onF
           </div>
           <div className="num mt-0.5 text-xs text-muted">
             <span className={mode === "ranked" ? "text-accent" : ""}>{mode === "ranked" ? "Ranked" : "Practice"}</span>
-            {" · "}Q{state.index + 1}
+            {" · "}
+            {isBoard ? "Board " : "Q"}
+            {state.index + 1}
             {typeof count === "number" ? ` / ${count}` : ""}
             {state.instantFeedback && ` · ${correctSoFar} correct`}
           </div>
@@ -104,9 +109,11 @@ export function DrillRunner({ drill, seed, mode, instantFeedback, startedAt, onF
       </div>
 
       <section aria-label={`Question ${state.index + 1}`} className="flex flex-1 flex-col justify-center py-6">
-        <div className="mb-6 min-h-24">
-          <QuestionView question={question} />
-        </div>
+        {!(isBoard && !state.feedback) && (
+          <div className="mb-6 min-h-24">
+            <QuestionView question={question} />
+          </div>
+        )}
 
         {state.feedback ? (
           <FeedbackPanel
@@ -116,6 +123,14 @@ export function DrillRunner({ drill, seed, mode, instantFeedback, startedAt, onF
             marks={state.answers.at(-1)?.marks}
             response={state.feedback.response}
             onContinue={() => dispatch({ type: "continue", now: performance.now() })}
+          />
+        ) : isBoard && question.display.kind === "board" ? (
+          <ArbBoard
+            key={state.index}
+            cards={question.display.cards}
+            planted={(question.meta as { planted: number[] }).planted}
+            onDraft={onDraft}
+            onDone={(v) => dispatch({ type: "answer", response: v, now: performance.now() })}
           />
         ) : isMcq ? (
           <McqOptions
@@ -150,14 +165,18 @@ export function DrillRunner({ drill, seed, mode, instantFeedback, startedAt, onF
       </section>
 
       <div className="flex items-center justify-between border-t border-line pt-3 text-sm">
-        <button
-          type="button"
-          disabled={!!state.feedback}
-          onClick={() => dispatch({ type: "answer", response: null, now: performance.now() })}
-          className="rounded-md px-3 py-2 text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-40"
-        >
-          Skip <kbd className="ml-1 text-xs">S</kbd>
-        </button>
+        {isBoard ? (
+          <span />
+        ) : (
+          <button
+            type="button"
+            disabled={!!state.feedback}
+            onClick={() => dispatch({ type: "answer", response: null, now: performance.now() })}
+            className="rounded-md px-3 py-2 text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-40"
+          >
+            Skip <kbd className="ml-1 text-xs">S</kbd>
+          </button>
+        )}
         <button
           type="button"
           onClick={() => dispatch({ type: "end", now: performance.now() })}
@@ -398,12 +417,16 @@ function FeedbackPanel({
   const partial = PARTIAL_SCORING.includes(drill.scoring);
   // Partial-credit drills always pause, so you can see how your range or quote scored.
   const ok = outcome === "correct" && !partial;
+  const board = drill.answerType === "arb-board";
+  const good = ok || (board && outcome === "correct");
   return (
-    <div role="status" className={`rounded-lg border p-4 ${ok ? "border-good bg-good-soft" : "border-bad bg-bad-soft"}`}>
-      <p className={`font-medium ${ok ? "text-good" : "text-bad"}`}>
+    <div role="status" className={`rounded-lg border p-4 ${good ? "border-good bg-good-soft" : "border-bad bg-bad-soft"}`}>
+      <p className={`font-medium ${good ? "text-good" : "text-bad"}`}>
         {ok
           ? "Correct"
-          : outcome === "skipped"
+          : board
+            ? `${outcome === "correct" ? "All found" : "Board done"}: ${describeResponse(question, drill.answerType, response)} · ${marks ?? 0} marks`
+            : outcome === "skipped"
             ? "Skipped"
             : partial
               ? `${outcome === "correct" ? "Captured" : "Missed"}: ${describeResponse(question, drill.answerType, response)} scores ${marks ?? 0}`

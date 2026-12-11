@@ -24,6 +24,7 @@ const KEY_HELP: Record<string, string> = {
   range: "Keyboard: type low, Tab, type high, Enter.",
   "bid-ask": "Keyboard: type bid, Tab, type ask, Enter.",
   rank: "",
+  "arb-board": "Keyboard: Enter submits, R resets, N skips to the next board.",
 };
 
 export function PlayClient({ slug }: { slug: string }) {
@@ -248,7 +249,7 @@ export function PlayClient({ slug }: { slug: string }) {
               </>
             ) : (
               <>
-                {KEY_HELP[resolved.answerType]} <kbd>S</kbd> skips. Press <kbd>Enter</kbd> to start.
+                {KEY_HELP[resolved.answerType]} {resolved.answerType !== "arb-board" && <><kbd>S</kbd> skips. </>}Press <kbd>Enter</kbd> to start.
               </>
             )}
           </p>
