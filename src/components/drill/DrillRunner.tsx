@@ -412,7 +412,7 @@ function FeedbackPanel({
       {!ok && (
         <>
           <p className="num mt-1">Answer: {question.answerText}</p>
-          <p className="mt-2 text-sm text-muted">{question.solution}</p>
+          <p className="mt-2 text-sm whitespace-pre-line text-muted">{question.solution}</p>
           <button
             type="button"
             autoFocus

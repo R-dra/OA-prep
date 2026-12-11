@@ -39,7 +39,8 @@ function termAt(r: SequenceRule, i: number): number {
 
 describe("Number Sequences generator", () => {
   for (const d of DIFFICULTIES) {
-    const qs = sample(numberSequencesGenerator, d);
+    // Puzzle-family questions have their own tests (sequenceFamilies.test.ts).
+    const qs = sample(numberSequencesGenerator, d).filter((q) => !("family" in q.meta));
     const L = SEQUENCE_LIMITS[d];
 
     it(`${d}: stated answer equals the independently computed term`, () => {
@@ -95,6 +96,7 @@ describe("Number Sequences generator", () => {
     for (const d of DIFFICULTIES) {
       const kinds = new Set(
         sample(numberSequencesGenerator, d, 1500)
+          .filter((q) => !("family" in q.meta))
           .map((q) => q.meta as SequenceRule)
           .filter((m) => m.rule === "recurrence")
           .map((m) => (m as Extract<SequenceRule, { rule: "recurrence" }>).kind),
