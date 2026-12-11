@@ -153,7 +153,7 @@ export default async function DrillPage({ params }: PageProps<"/drills/[slug]">)
             <details className="mt-3 text-sm">
               <summary className="cursor-pointer text-accent">Show answer</summary>
               <p className="num mt-2">Answer: {sample.answerText}</p>
-              <p className="mt-1 text-muted">{sample.solution}</p>
+              <p className="mt-1 whitespace-pre-line text-muted">{sample.solution}</p>
             </details>
           </div>
         </section>

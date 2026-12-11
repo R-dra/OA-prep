@@ -247,7 +247,7 @@ function Results({ run, slug }: { run: RunRecord; slug: string }) {
                       </span>
                     </span>
                   </summary>
-                  <p className="mt-2 pl-[3.75rem] text-sm text-muted">{q.solution}</p>
+                  <p className="mt-2 pl-[3.75rem] text-sm whitespace-pre-line text-muted">{q.solution}</p>
                 </details>
               </li>
             );

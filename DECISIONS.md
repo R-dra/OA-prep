@@ -49,3 +49,21 @@ Places where the spec was open and I picked the simplest reasonable option. Each
 ## Number Sequences: Fibonacci-style rules
 
 40. **Fibonacci variations** (Rudra, 2026-12-11). One rule now covers term = p × previous + q × the one before + r × three back + c. The variants are: classic Fibonacci (easy and up), Fibonacci plus or minus a constant (medium and up), weighted versions such as previous + 2 × the one before or 2 × previous + the one before (medium and up), and the sum of the last three terms (hard). Extra distractors come from mistakes specific to these rules: swapping the weights, forgetting the constant, adding three terms instead of two, or doubling the last term.
+
+## Number Sequences: puzzle families
+
+41. **Eight puzzle families** (from Rudra's "Sequence puzzle families" doc, 2026-12-11), in `sequenceFamilies.ts`:
+   - polynomial (differences are squares or triangular numbers, or third differences are constant)
+   - repeating operation cycles of period 2–4
+   - drifting operations (×m + c with m and c changing steadily, including ×6, ×5, … down to ×1)
+   - interleaved strands (including a fraction strand)
+   - linear recurrences (Lucas- and Pell-style, fractional seeds, an opening term outside the rule)
+   - multiplicative (× then ÷ of the two previous terms, which loops)
+   - fraction sequences (numerators and denominators as separate sequences)
+   - mixed exponentials (r × previous + c ± s^n)
+
+   They mix into Medium (4 families, about 35% of questions) and Hard (all 8, about 50%). A new **Puzzle families** format uses only them.
+42. **Exact fractions.** Family terms are computed as exact fractions and always shown in lowest terms, so "1" can be a cancelled 11/11. The hint ladder shows the un-cancelled form.
+43. **Following the doc's traps.** A cycle of period p always shows at least 2p steps. A repeated term or a ×1 step can be the answer. Interleaved puzzles show 7 or 8 terms, so either strand can be next. Distractors come from each family's typical slips: the wrong step in the cycle, holding a drifting multiplier fixed, continuing the wrong strand, swapping recurrence weights, × instead of ÷, mixing a numerator with the wrong denominator, or dropping the s^n term.
+44. **Every explanation has three hints** (spot it, test it, finish it) before the rule and the full sequence.
+45. **The doc's lateral bucket isn't generated** (letter counts, digit segments): it can't be made procedural without trivia.

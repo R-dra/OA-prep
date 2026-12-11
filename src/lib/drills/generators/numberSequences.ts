@@ -1,6 +1,7 @@
 import type { RNG } from "../../rng";
 import { buildOptions, nearMiss } from "../options";
 import type { Difficulty, Generator, SkillTag } from "../types";
+import { familyQuestion } from "./sequenceFamilies";
 
 export type SequenceRule =
   | { rule: "arithmetic"; start: number; step: number }
@@ -21,15 +22,24 @@ export type RecurrenceKind = "fibonacci" | "fibonacci-plus" | "weighted" | "trib
 
 export const SEQUENCE_LIMITS: Record<
   Difficulty,
-  { rules: RuleName[]; recurrences: RecurrenceKind[]; length: number; maxAbs: number; missingMiddleChance: number }
+  {
+    rules: RuleName[];
+    recurrences: RecurrenceKind[];
+    length: number;
+    maxAbs: number;
+    missingMiddleChance: number;
+    /** Share of questions drawn from the puzzle families (see sequenceFamilies.ts). */
+    familyChance: number;
+  }
 > = {
-  easy: { rules: ["arithmetic", "geometric", "recurrence"], recurrences: ["fibonacci"], length: 6, maxAbs: 300, missingMiddleChance: 0 },
+  easy: { rules: ["arithmetic", "geometric", "recurrence"], recurrences: ["fibonacci"], length: 6, maxAbs: 300, missingMiddleChance: 0, familyChance: 0 },
   medium: {
     rules: ["arithmetic", "geometric", "quadratic", "interleaved", "squares", "recurrence"],
     recurrences: ["fibonacci", "fibonacci-plus", "weighted"],
     length: 6,
     maxAbs: 1000,
     missingMiddleChance: 0.3,
+    familyChance: 0.35,
   },
   hard: {
     rules: ["quadratic", "interleaved", "squares", "cubes", "recurrence", "recurrence", "alt-ops", "geometric"],
@@ -37,6 +47,7 @@ export const SEQUENCE_LIMITS: Record<
     length: 7,
     maxAbs: 5000,
     missingMiddleChance: 0.5,
+    familyChance: 0.5,
   },
 };
 
@@ -170,8 +181,10 @@ function describe(r: SequenceRule): string {
   }
 }
 
-export const numberSequencesGenerator: Generator = (rng, difficulty) => {
+export const numberSequencesGenerator: Generator = (rng, difficulty, ctx) => {
   const L = SEQUENCE_LIMITS[difficulty];
+  // The "families" format draws only from the puzzle families; other formats mix them in.
+  if (ctx?.variant === "families" || rng.chance(L.familyChance)) return familyQuestion(rng, ctx?.variant === "families" ? "hard" : difficulty);
   let rule: SequenceRule;
   let terms: number[];
   let tries = 0;
