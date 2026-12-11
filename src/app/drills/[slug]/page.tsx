@@ -5,6 +5,7 @@ import { DRILLS, getDrill } from "@/lib/drills/registry";
 import { ANSWER_LABEL, CATEGORY_LABEL, SCORING_LABEL } from "@/lib/drills/labels";
 import { resolveDrill } from "@/lib/drills/types";
 import { questionAt } from "@/lib/drills/run";
+import { SampleOptions } from "@/components/drill/SampleOptions";
 import { fmtSeconds } from "@/lib/format";
 import { QuestionView } from "@/components/drill/QuestionView";
 
@@ -141,15 +142,7 @@ export default async function DrillPage({ params }: PageProps<"/drills/[slug]">)
           <h2 className="text-sm font-medium">Sample question</h2>
           <div className="mt-2 rounded-lg border border-line bg-surface p-4">
             <QuestionView question={sample} compact />
-            {sample.options && (
-              <ol className="mt-3 flex flex-wrap gap-2 text-sm">
-                {sample.options.map((o, i) => (
-                  <li key={o} className="num rounded border border-line px-2 py-1">
-                    <span className="text-muted">{"ABCDE"[i]}</span> {o}
-                  </li>
-                ))}
-              </ol>
-            )}
+            <SampleOptions question={sample} />
             <details className="mt-3 text-sm">
               <summary className="cursor-pointer text-accent">Show answer</summary>
               <p className="num mt-2">Answer: {sample.answerText}</p>

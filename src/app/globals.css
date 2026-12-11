@@ -109,3 +109,23 @@ body {
   --series-4: #d28e05;
   --series-5: #e24d8b;
 }
+
+/* Drill card hover preview. */
+@keyframes preview-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.preview-pop {
+  animation: preview-pop 160ms ease-out;
+}
+@keyframes preview-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.preview-in {
+  animation: preview-in 240ms ease-out;
+}
