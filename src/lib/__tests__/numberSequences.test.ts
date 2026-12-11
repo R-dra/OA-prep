@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { numberSequencesGenerator, SEQUENCE_LIMITS, type SequenceRule } from "../drills/generators/numberSequences";
+import { buildTerms, describeRecurrence, numberSequencesGenerator, SEQUENCE_LIMITS, type SequenceRule } from "../drills/generators/numberSequences";
 import { DIFFICULTIES } from "../drills/types";
 import { checkMcqShape, sample } from "./helpers";
 
@@ -18,10 +18,14 @@ function termAt(r: SequenceRule, i: number): number {
       return Math.pow(i + r.shift, 2) + r.offset;
     case "cubes":
       return Math.pow(i + r.shift, 3) + r.offset;
-    case "fibonacci": {
-      let [x, y] = [r.t0, r.t1];
-      for (let k = 0; k < i; k++) [x, y] = [y, x + y];
-      return x;
+    case "recurrence": {
+      // Sliding window over the last three terms, written independently of buildTerms.
+      const w = [...r.seeds];
+      while (w.length <= i) {
+        const n = w.length;
+        w.push(r.p * w[n - 1] + r.q * w[n - 2] + r.r * (n >= 3 ? w[n - 3] : 0) + r.c);
+      }
+      return w[i];
     }
     case "alt-ops": {
       // Two steps (add then multiply) map t → (t + add) · times.
@@ -72,4 +76,30 @@ describe("Number Sequences generator", () => {
       }
     });
   }
+
+  it("Fibonacci-style rules follow their stated recurrences", () => {
+    // Hand-worked examples.
+    const fib = { rule: "recurrence" as const, kind: "fibonacci" as const, seeds: [1, 1], p: 1, q: 1, r: 0, c: 0 };
+    expect([0, 1, 2, 3, 4, 5, 6].map((i) => termAt(fib, i))).toEqual([1, 1, 2, 3, 5, 8, 13]);
+    expect(buildTerms(fib, 7)).toEqual([1, 1, 2, 3, 5, 8, 13]);
+    const weighted = { ...fib, kind: "weighted" as const, seeds: [1, 2], q: 2 }; // previous + 2 × the one before
+    expect(buildTerms(weighted, 6)).toEqual([1, 2, 4, 8, 16, 32]);
+    const plus = { ...fib, kind: "fibonacci-plus" as const, seeds: [2, 3], c: 1 };
+    expect(buildTerms(plus, 6)).toEqual([2, 3, 6, 10, 17, 28]);
+    const trib = { ...fib, kind: "tribonacci" as const, seeds: [0, 1, 1], r: 1 };
+    expect(buildTerms(trib, 7)).toEqual([0, 1, 1, 2, 4, 7, 13]);
+    expect(describeRecurrence(weighted)).toBe("Each term is the previous term + 2 × the one before that.");
+  });
+
+  it("every Fibonacci variant shows up, at the right difficulties", () => {
+    for (const d of DIFFICULTIES) {
+      const kinds = new Set(
+        sample(numberSequencesGenerator, d, 1500)
+          .map((q) => q.meta as SequenceRule)
+          .filter((m) => m.rule === "recurrence")
+          .map((m) => (m as Extract<SequenceRule, { rule: "recurrence" }>).kind),
+      );
+      expect([...kinds].sort()).toEqual([...SEQUENCE_LIMITS[d].recurrences].sort());
+    }
+  });
 });
