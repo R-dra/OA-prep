@@ -34,3 +34,10 @@ Places where the spec was open and I picked the simplest reasonable option. Each
 25. **"Where you'll meet it" copy** is generic ("trading-firm assessments", "graduate numerical tests from the major providers") and names no firms, so it doesn't invent mappings. Firm-specific data waits for `firms.json` in Phase 4.
 26. **Chart colours** use a validated colour-blind-safe categorical order (separate from the teal accent), with light and dark steps.
 27. **Bigger runs.** Records now store marks per answer (fractional for partial-credit drills). Older Phase 1 records without marks fall back to the scoring rule.
+
+## Feedback
+
+- **Supabase for feedback only (Rudra's choice, 2026-12-12).** Of an email form service, a Supabase table or a mailto link, Rudra picked Supabase. It is the stack's Phase 5 backend, brought in early just for this table. Progress storage stays local for now.
+- **No SDK.** The server calls Supabase's REST API with `fetch` and the secret key, so no new npm dependency was added. The secret key bypasses RLS; the table has RLS on with no policies and public roles revoked, so the public key can't touch it.
+- **Spam.** A hidden honeypot field plus length limits (3–2000 characters, enforced in the form, the server and the table). There is no rate limiting yet; add it if spam shows up.
+- **Inbox access.** One password in `FEEDBACK_ADMIN_PASSWORD`. Signing in sets an httpOnly, SameSite=Strict cookie holding an HMAC of the password, scoped to `/feedback/inbox`. Changing the password signs everyone out. The page is marked noindex.

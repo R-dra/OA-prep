@@ -85,6 +85,17 @@ Display kinds for prompts (`question.display`): `text`, `expression`, `sequence`
 
 All persistence goes through `ProgressStore` (`src/lib/storage/types.ts`). The local implementation wraps any key/value backend, so tests use an in-memory map. A Supabase implementation can be added later without touching the UI.
 
+## Feedback
+
+`/feedback` is a public form; messages go to a Supabase table that only the server can reach. `/feedback/inbox` is a password-protected page for reading and deleting them. Setup:
+
+1. Create a Supabase project, then run `supabase/feedback.sql` in its SQL Editor.
+2. Set three environment variables (in Vercel: Project → Settings → Environment Variables; locally: `.env.local`):
+   - `SUPABASE_URL`: the project URL, like `https://abcd1234.supabase.co`
+   - `SUPABASE_SECRET_KEY`: a secret key (`sb_secret_…`) from Settings → API Keys. Server-only; never expose it.
+   - `FEEDBACK_ADMIN_PASSWORD`: the inbox password, at least 8 characters.
+3. Redeploy. Without these, the form says it couldn't send and the inbox says it isn't set up.
+
 ## Renaming the site
 
 The working name is "simplyrb". To change it, edit `SITE_NAME` in `src/lib/site.ts`.
