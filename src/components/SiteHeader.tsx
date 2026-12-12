@@ -14,6 +14,9 @@ export function SiteHeader() {
           <Link href="/drills" className="hover:text-fg">
             Drills
           </Link>
+          <Link href="/feedback" className="hover:text-fg">
+            Feedback
+          </Link>
         </nav>
         <div className="ml-auto">
           <ThemeToggle />
