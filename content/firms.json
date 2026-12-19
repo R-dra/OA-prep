@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "description": "Which drills to practise for each firm. Based on public prep sites and forum reports, confirmed by Rudra on 2026-12-19. Firms change their tests every year. Drills are listed most important first.",
+  "firms": [
+    {
+      "slug": "optiver",
+      "name": "Optiver",
+      "domain": "optiver.com",
+      "drills": ["mental-maths", "probability", "sequence-memory", "visual-memory", "digit-span", "arrow-flanker", "task-switching", "number-sequences", "make-a-market", "orderbooks"],
+      "note": "80 in 8 mental maths, a probability test and memory, attention and multitasking games. Make a Market and Orderbooks come in later rounds."
+    },
+    {
+      "slug": "flow-traders",
+      "name": "Flow Traders",
+      "domain": "flowtraders.com",
+      "drills": ["mental-maths", "number-sequences", "logical-statements"]
+    },
+    {
+      "slug": "imc",
+      "name": "IMC",
+      "domain": "imc.com",
+      "drills": ["mental-maths", "number-sequences", "sequence-memory", "visual-memory", "digit-span", "arrow-flanker", "task-switching", "orderbooks"],
+      "note": "Mental maths, number sequences and cognitive games."
+    },
+    {
+      "slug": "sig",
+      "name": "SIG",
+      "domain": "sig.com",
+      "drills": ["probability", "make-a-market", "intervals", "fermi-estimation"],
+      "note": "Probability is the core. Make a Market comes up at interview."
+    },
+    {
+      "slug": "jane-street",
+      "name": "Jane Street",
+      "domain": "janestreet.com",
+      "drills": ["probability", "make-a-market", "fermi-estimation"],
+      "note": "Usually no online test. These come up in interviews."
+    },
+    {
+      "slug": "akuna",
+      "name": "Akuna Capital",
+      "domain": "akunacapital.com",
+      "drills": ["mental-maths", "probability"]
+    },
+    {
+      "slug": "citadel",
+      "name": "Citadel",
+      "domain": "citadel.com",
+      "drills": ["probability", "mental-maths"]
+    },
+    {
+      "slug": "drw",
+      "name": "DRW",
+      "domain": "drw.com",
+      "drills": ["probability", "mental-maths"]
+    },
+    {
+      "slug": "da-vinci",
+      "name": "Da Vinci",
+      "domain": "davincitrading.com",
+      "drills": ["mental-maths", "probability"]
+    },
+    {
+      "slug": "maven",
+      "name": "Maven",
+      "domain": "mavensecurities.com",
+      "drills": ["mental-maths", "probability"]
+    },
+    {
+      "slug": "mako",
+      "name": "Mako",
+      "domain": "mako.com",
+      "drills": ["mental-maths", "probability"]
+    }
+  ]
+}
