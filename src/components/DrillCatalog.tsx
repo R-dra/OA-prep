@@ -5,6 +5,7 @@ import { CATEGORY_LABEL, CATEGORY_ORDER } from "@/lib/drills/labels";
 import { matchesQuery, type DrillSummary } from "@/lib/drills/summary";
 import type { DrillCategory } from "@/lib/drills/types";
 import { DrillCard } from "./DrillCard";
+import { FirmPicker } from "./FirmPicker";
 
 export function DrillCatalog({ drills }: { drills: DrillSummary[] }) {
   const [query, setQuery] = useState("");
@@ -43,6 +44,8 @@ export function DrillCatalog({ drills }: { drills: DrillSummary[] }) {
           ))}
         </div>
       </div>
+
+      <FirmPicker drills={drills} />
 
       <p className="sr-only" aria-live="polite">
         {shown.length} drills shown
