@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useCallback, useEffect, useRef, useState } from "react";
+import { startTransition, use, useCallback, useEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -101,7 +101,12 @@ export function PlayClient({ slug }: { slug: string }) {
       }
       await store.saveRun(run);
       await store.setPrefs({ lastFormat: { ...(await store.getPrefs()).lastFormat, [slug]: drill.formatId } });
-      router.push(`/drills/${slug}/results?run=${run.id}`);
+      // Next keeps this page's state alive after we leave it, so clear the finished run as we go.
+      // Otherwise "Play again" comes back to the old, frozen runner. One transition commits both together.
+      startTransition(() => {
+        setActive(null);
+        router.push(`/drills/${slug}/results?run=${run.id}`);
+      });
     },
     [active, router, slug],
   );
